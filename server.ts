@@ -5,8 +5,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { analyzeMessage } from './server/analyzeMessage';
 import { explainResult } from './server/explainResult';
+import { extractReceipt } from './server/extractReceipt';
 import { validateImagePayload, type ValidatedImagePayload } from './src/lib/chatInput';
 import { validateExplainRequest } from './src/lib/explainPayload';
+import { validateExtractReceiptRequest } from './src/lib/receiptPayload';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,6 +28,15 @@ async function startServer() {
 
   app.post('/api/analyze-message', async (req, res) => {
     const requestStart = Date.now();
+    if (req.get('X-Ruko-Simulate-Unavailable') === '1') {
+      res.status(503).set('Cache-Control', 'no-store').json({
+        ok: false,
+        error: 'Simulated Gemini unavailable.',
+        durationMs: Date.now() - requestStart,
+      });
+      return;
+    }
+
     const body = req.body as { message?: unknown; image?: unknown } | undefined;
     const rawMessage = body?.message;
     const rawImage = body?.image;
@@ -122,6 +133,37 @@ async function startServer() {
       res.status(502).set('Cache-Control', 'no-store').json({
         ok: false,
         error: 'Could not write an explanation right now.',
+        durationMs: Date.now() - requestStart,
+      });
+    }
+  });
+
+  app.post('/api/extract-receipt', async (req, res) => {
+    const requestStart = Date.now();
+    const check = validateExtractReceiptRequest(req.body);
+    if (!check.ok) {
+      res.status(400).set('Cache-Control', 'no-store').json({
+        ok: false,
+        error: check.error,
+        durationMs: Date.now() - requestStart,
+      });
+      return;
+    }
+
+    try {
+      const result = await extractReceipt(check.value);
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        receipt: result.receipt,
+        model: result.model,
+        durationMs: result.durationMs,
+        fallbackUsed: result.fallbackUsed,
+      });
+    } catch {
+      res.status(502).set('Cache-Control', 'no-store').json({
+        ok: false,
+        error: 'Could not read the screenshot right now. You can still type the details below.',
         durationMs: Date.now() - requestStart,
       });
     }

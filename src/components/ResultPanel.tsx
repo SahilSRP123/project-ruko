@@ -1,23 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Check,
+  ChevronDown,
+  ChevronUp,
   CircleHelp,
+  Hand,
   Info,
-  OctagonX,
   RotateCcw,
+  Share2,
   TriangleAlert,
 } from 'lucide-react';
-import {
-  getLocalizedWarningReasons,
-  getRuleCopy,
-  UI_STRINGS,
-  type Language,
-  type UiStrings,
-} from '../lib/i18n';
-import { formatRupees } from '../lib/upi';
-import type { MessageAnalysis, ParsedQr, RuleResult, VerdictCode } from '../lib/types';
+import { ALREADY_PAID_COPY } from '../lib/alreadyPaidCopy';
+import { CALM_UI_COPY } from '../lib/calmUiCopy';
+import { getRuleCopy, UI_STRINGS, type Language } from '../lib/i18n';
+import { RULES_VERSION } from '../lib/rules';
+import type { ParsedQr, RuleResult, VerdictCode } from '../lib/types';
 import { QrXrayCard } from './QrXrayCard';
 
 export type ExplanationStatus = 'idle' | 'loading' | 'gemini' | 'fallback';
+export type CheckProgressStage = 'qr' | 'rules' | 'explain';
 
 interface ResultPanelProps {
   language: Language;
@@ -25,204 +26,70 @@ interface ResultPanelProps {
   explanation: string | null;
   explanationStatus: ExplanationStatus;
   isChecking: boolean;
-  qrProvided: boolean;
+  progressStage: CheckProgressStage;
+  tookLong: boolean;
   qrData: ParsedQr | null;
   qrUnreadable: boolean;
-  messageProvided: boolean;
-  analysis: MessageAnalysis | null;
-  analysisFailed: boolean;
+  modelUsed: string | null;
+  durationSeconds: number | null;
   onReset: () => void;
+  onAlreadyPaid: () => void;
 }
 
 interface VerdictTheme {
   bannerBg: string;
   bannerBorder: string;
   verdictText: string;
-  headlineText: string;
-  guidanceText: string;
+  bodyText: string;
   iconBg: string;
+  evidenceBg: string;
+  evidenceBorder: string;
   Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }
 
 const VERDICT_THEMES: Record<VerdictCode, VerdictTheme> = {
   STOP: {
     bannerBg: 'bg-red-50',
-    bannerBorder: 'border-red-200',
-    verdictText: 'text-red-800',
-    headlineText: 'text-red-950',
-    guidanceText: 'text-red-900',
+    bannerBorder: 'border-red-300',
+    verdictText: 'text-red-900',
+    bodyText: 'text-red-950',
     iconBg: 'bg-red-700 text-white',
-    Icon: OctagonX,
+    evidenceBg: 'bg-red-50/70',
+    evidenceBorder: 'border-red-600',
+    Icon: Hand,
   },
   'BE CAREFUL': {
     bannerBg: 'bg-amber-50',
-    bannerBorder: 'border-amber-200',
-    verdictText: 'text-amber-900',
-    headlineText: 'text-amber-950',
-    guidanceText: 'text-amber-900',
+    bannerBorder: 'border-amber-300',
+    verdictText: 'text-amber-950',
+    bodyText: 'text-amber-950',
     iconBg: 'bg-amber-700 text-white',
+    evidenceBg: 'bg-amber-50/80',
+    evidenceBorder: 'border-amber-600',
     Icon: TriangleAlert,
   },
   'COULD NOT CHECK THIS': {
-    bannerBg: 'bg-slate-100',
-    bannerBorder: 'border-slate-300',
-    verdictText: 'text-slate-800',
-    headlineText: 'text-slate-950',
-    guidanceText: 'text-slate-800',
-    iconBg: 'bg-slate-700 text-white',
+    bannerBg: 'bg-neutral-100',
+    bannerBorder: 'border-neutral-300',
+    verdictText: 'text-neutral-900',
+    bodyText: 'text-neutral-900',
+    iconBg: 'bg-neutral-700 text-white',
+    evidenceBg: 'bg-neutral-100',
+    evidenceBorder: 'border-neutral-500',
     Icon: CircleHelp,
   },
+  // Blue + info icon (never green, never "safe")
   'NO WARNING SIGNS FOUND': {
-    bannerBg: 'bg-slate-50',
-    bannerBorder: 'border-slate-300',
-    verdictText: 'text-slate-900',
-    headlineText: 'text-slate-950',
-    guidanceText: 'text-slate-700',
-    iconBg: 'bg-slate-800 text-white',
+    bannerBg: 'bg-blue-50',
+    bannerBorder: 'border-blue-300',
+    verdictText: 'text-blue-950',
+    bodyText: 'text-blue-950',
+    iconBg: 'bg-blue-700 text-white',
+    evidenceBg: 'bg-blue-50/70',
+    evidenceBorder: 'border-blue-600',
     Icon: Info,
   },
 };
-
-function describeMessageAction(
-  t: UiStrings,
-  messageProvided: boolean,
-  analysis: MessageAnalysis | null,
-  analysisFailed: boolean
-): { primary: string; detail: string } {
-  if (!messageProvided) {
-    return {
-      primary: t.noMessageAdded,
-      detail: t.noMessageAddedDetail,
-    };
-  }
-  if (analysisFailed || !analysis) {
-    return {
-      primary: t.couldNotReadMessage,
-      detail: t.couldNotReadMessageDetail,
-    };
-  }
-  if (!analysis.readable) {
-    return {
-      primary: t.unclearText,
-      detail: t.unclearTextDetail,
-    };
-  }
-
-  const amountText = analysis.amount ? formatRupees(analysis.amount) : '';
-  if (analysis.claim === 'receive_money') {
-    return {
-      primary: t.msgReceive(amountText),
-      detail: t.msgReceiveDetail,
-    };
-  }
-  if (analysis.claim === 'pay_money') {
-    return {
-      primary: t.msgPay(amountText),
-      detail: t.msgPayDetail,
-    };
-  }
-  if (analysis.mandate_request) {
-    return {
-      primary: t.msgAutoPay(amountText),
-      detail: t.msgAutoPayDetail,
-    };
-  }
-  if (analysis.says_already_paid) {
-    return {
-      primary: t.msgAlreadyPaid(amountText),
-      detail: t.msgAlreadyPaidDetail,
-    };
-  }
-  if (analysis.says_sent_by_mistake) {
-    return {
-      primary: t.msgSentByMistake(amountText),
-      detail: t.msgSentByMistakeDetail,
-    };
-  }
-  if (amountText) {
-    return {
-      primary: t.msgMentionsAmount(amountText),
-      detail: t.msgMentionsAmountDetail,
-    };
-  }
-  return {
-    primary: t.msgNoPaymentClaim,
-    detail: t.msgNoPaymentClaimDetail,
-  };
-}
-
-function describeQrAction(
-  t: UiStrings,
-  qrProvided: boolean,
-  qrData: ParsedQr | null,
-  qrUnreadable: boolean
-): { primary: string; detailLines: Array<{ label: string; value: string; mono?: boolean }> } {
-  if (!qrProvided) {
-    return {
-      primary: t.noQrAdded,
-      detailLines: [{ label: t.labelNote, value: t.noQrAddedDetail }],
-    };
-  }
-  if (qrUnreadable || !qrData) {
-    return {
-      primary: t.couldNotReadQr,
-      detailLines: [{ label: t.labelNote, value: t.couldNotReadQrDetail }],
-    };
-  }
-
-  const detailLines: Array<{ label: string; value: string; mono?: boolean }> = [];
-  if (qrData.name) {
-    detailLines.push({ label: t.labelName, value: qrData.name });
-  }
-  if (qrData.payee) {
-    detailLines.push({ label: t.labelPayee, value: qrData.payee, mono: true });
-  }
-  if (qrData.amount) {
-    detailLines.push({ label: t.labelAmount, value: formatRupees(qrData.amount), mono: true });
-  }
-
-  const amountText = qrData.amount ? formatRupees(qrData.amount) : '';
-  if (qrData.startsWithUpiPay) {
-    return {
-      primary: t.qrTakesFromYou(amountText),
-      detailLines:
-        detailLines.length > 0
-          ? detailLines
-          : [{ label: t.labelType, value: t.xrayTypes.upi_pay }],
-    };
-  }
-  if (qrData.kind === 'upi_mandate') {
-    return {
-      primary: t.qrAutoPayMandate(amountText),
-      detailLines:
-        detailLines.length > 0
-          ? detailLines
-          : [{ label: t.labelType, value: t.xrayTypes.upi_mandate }],
-    };
-  }
-  if (qrData.kind === 'website_link') {
-    return {
-      primary: t.qrOpensWebsite,
-      detailLines: [
-        {
-          label: t.labelLink,
-          value: qrData.raw.length > 80 ? `${qrData.raw.slice(0, 80)}...` : qrData.raw,
-          mono: true,
-        },
-      ],
-    };
-  }
-  return {
-    primary: t.qrNotUpiPayment,
-    detailLines: [
-      {
-        label: t.labelContent,
-        value: qrData.raw.length > 80 ? `${qrData.raw.slice(0, 80)}...` : qrData.raw,
-        mono: true,
-      },
-    ],
-  };
-}
 
 export function ResultPanel({
   language,
@@ -230,220 +97,280 @@ export function ResultPanel({
   explanation,
   explanationStatus,
   isChecking,
-  qrProvided,
+  progressStage,
+  tookLong,
   qrData,
   qrUnreadable,
-  messageProvided,
-  analysis,
-  analysisFailed,
+  modelUsed,
+  durationSeconds,
   onReset,
+  onAlreadyPaid,
 }: ResultPanelProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
   const t = UI_STRINGS[language];
+  const calm = CALM_UI_COPY[language];
+  const paidCopy = ALREADY_PAID_COPY[language];
 
   if (isChecking) {
+    const steps: Array<{ key: CheckProgressStage; label: string }> = [
+      { key: 'qr', label: calm.stepReadingQr },
+      { key: 'rules', label: calm.stepCheckingRules },
+      { key: 'explain', label: calm.stepExplaining },
+    ];
+    const activeIndex = steps.findIndex((s) => s.key === progressStage);
+
     return (
-      <div className="space-y-4">
-        <section
-          aria-live="polite"
-          className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8"
-        >
-          <div className="space-y-3">
-            <p className="text-2xl font-bold tracking-tight text-neutral-900">
-              {t.checkingTitle}
-            </p>
-            <p className="text-base leading-relaxed text-neutral-600">
-              {t.checkingSubtitle}
-            </p>
-          </div>
-        </section>
-        {qrData && <QrXrayCard language={language} qr={qrData} />}
-      </div>
+      <section
+        aria-live="polite"
+        aria-label={t.checkingTitle}
+        data-testid="checking-progress"
+        className="rounded-3xl border border-neutral-200 bg-white p-6 space-y-5"
+      >
+        <h2 className="text-[24px] font-extrabold leading-tight tracking-tight text-neutral-950">
+          {t.checkingTitle}
+        </h2>
+
+        <ol className="space-y-3.5">
+          {steps.map((step, idx) => {
+            const isDone = idx < activeIndex;
+            const isCurrent = idx === activeIndex;
+            return (
+              <li
+                key={step.key}
+                data-step-state={isDone ? 'done' : isCurrent ? 'active' : 'pending'}
+                className="flex items-center gap-3.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    isDone
+                      ? 'bg-neutral-950 text-white'
+                      : isCurrent
+                        ? 'border-2 border-neutral-950 bg-white text-neutral-950'
+                        : 'border border-neutral-300 bg-neutral-50 text-neutral-400'
+                  }`}
+                >
+                  {isDone ? <Check className="h-4 w-4" /> : idx + 1}
+                </span>
+                <span
+                  className={`text-base ${
+                    isCurrent
+                      ? 'font-bold text-neutral-950'
+                      : isDone
+                        ? 'font-medium text-neutral-600'
+                        : 'text-neutral-400'
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        {tookLong && (
+          <p
+            data-testid="still-checking-note"
+            className="border-t border-neutral-200 pt-4 text-base font-semibold text-neutral-700"
+          >
+            {calm.stillCheckingNote}
+          </p>
+        )}
+      </section>
     );
   }
 
   if (!result) {
-    return (
-      <div className="space-y-4">
-        {qrData ? (
-          <QrXrayCard language={language} qr={qrData} />
-        ) : (
-          <section
-            aria-label={t.idleTitle}
-            className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8"
-          >
-            <div className="space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-neutral-900">
-                {t.idleTitle}
-              </h2>
-              <p className="text-base leading-relaxed text-neutral-600">
-                {t.idleBody}
-              </p>
-              <div className="border-t border-neutral-100 pt-4 text-sm leading-relaxed text-neutral-600">
-                {t.neverGiveMoneyWarning}
-              </div>
-            </div>
-          </section>
-        )}
-      </div>
-    );
+    return null;
   }
 
   const theme = VERDICT_THEMES[result.verdict];
   const VerdictIcon = theme.Icon;
   const ruleCopy = getRuleCopy(result.ruleId, language);
-  const localizedReasons = getLocalizedWarningReasons(
-    result.ruleId,
-    language,
-    result.warningReasons
-  );
-  const msgSummary = describeMessageAction(t, messageProvided, analysis, analysisFailed);
-  const qrSummary = describeQrAction(t, qrProvided, qrData, qrUnreadable);
-  const hasDangerQrHighlight =
-    result.ruleId === '1' || result.ruleId === 'Q1' || result.ruleId === 'Q2';
-  const showWarningCard =
-    result.verdict !== 'NO WARNING SIGNS FOUND' &&
-    (localizedReasons.length > 0 || result.evidence.length > 0);
+  const verdictLabel = t.verdicts[result.verdict];
 
-  const displayExplanation =
+  const isUnreadableImageCase =
+    result.ruleId === '12' && qrUnreadable && explanationStatus !== 'gemini';
+  const plainReason =
     explanationStatus === 'loading'
-      ? null
-      : explanation || ruleCopy.fallbackExplanation;
+      ? calm.stepExplaining
+      : isUnreadableImageCase
+        ? calm.imageUnreadableError
+        : explanation || ruleCopy.fallbackExplanation;
+
+  const shareMessage = calm.familyShareText(
+    verdictLabel,
+    explanation || ruleCopy.fallbackExplanation
+  );
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
+
+  const ruleDisplayLabel =
+    result.ruleNumber !== null ? `Rule ${result.ruleNumber}` : result.ruleId;
 
   return (
     <section
       aria-live="polite"
+      aria-label={calm.verdictAriaLabel(result.verdict)}
       data-verdict={result.verdict}
       data-rule={result.ruleId}
       data-lang={language}
       data-explanation-status={explanationStatus}
-      className="space-y-4"
+      className="space-y-5"
     >
-      {/* Primary large verdict */}
+      {/* 1. Verdict: big word + icon + colour (never colour alone) */}
       <div
-        className={`rounded-3xl border p-5 sm:p-6 ${theme.bannerBg} ${theme.bannerBorder}`}
+        className={`rounded-3xl border-2 p-5 sm:p-6 space-y-4 ${theme.bannerBg} ${theme.bannerBorder}`}
       >
         <div className="flex items-start gap-4">
           <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${theme.iconBg}`}
+            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${theme.iconBg}`}
           >
-            <VerdictIcon className="h-6 w-6" aria-hidden={true} />
+            <VerdictIcon className="h-8 w-8" aria-hidden={true} />
           </div>
-          <div className="min-w-0 space-y-1.5">
-            <h2
+          <div className="min-w-0 flex-1">
+            <h1
               data-testid="verdict-label"
-              className={`text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl ${theme.verdictText}`}
+              className={`text-[28px] font-extrabold leading-[1.15] tracking-tight sm:text-[32px] ${theme.verdictText}`}
             >
-              {t.verdicts[result.verdict]}
-            </h2>
-            <p
-              data-testid="verdict-headline"
-              className={`text-lg font-semibold leading-snug ${theme.headlineText}`}
-            >
-              {ruleCopy.headline}
-            </p>
+              {verdictLabel}
+            </h1>
           </div>
         </div>
 
+        {/* 2. One plain sentence why */}
         <p
           data-testid="verdict-explanation"
-          className={`mt-4 text-base leading-relaxed sm:text-[17px] ${theme.guidanceText}`}
+          className={`text-lg font-semibold leading-relaxed ${theme.bodyText}`}
         >
-          {explanationStatus === 'loading' ? t.explainingText : displayExplanation}
+          {plainReason}
         </p>
-      </div>
 
-      {/* Side-by-side comparison: The message says vs The QR says */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
-          <h3 className="text-sm font-semibold text-neutral-500">{t.messageSaysHeading}</h3>
-          <p className="mt-1.5 text-lg font-bold leading-snug text-neutral-900 tabular-nums text-balance sm:text-xl">
-            {msgSummary.primary}
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
-            {msgSummary.detail}
-          </p>
-        </div>
-
-        <div
-          className={`flex flex-col rounded-2xl border p-4 sm:p-5 ${
-            hasDangerQrHighlight
-              ? 'border-red-300 bg-red-50/40'
-              : 'border-neutral-200 bg-white'
-          }`}
-        >
-          <h3 className="text-sm font-semibold text-neutral-500">{t.qrSaysHeading}</h3>
-          <p
-            className={`mt-1.5 text-lg font-bold leading-snug tabular-nums text-balance sm:text-xl ${
-              hasDangerQrHighlight ? 'text-red-800' : 'text-neutral-900'
-            }`}
+        {/* 3. Scammer's exact words highlighted as evidence */}
+        {result.evidence.length > 0 && (
+          <div
+            data-testid="evidence-box"
+            className={`rounded-2xl border-l-4 p-4 space-y-1.5 ${theme.evidenceBg} ${theme.evidenceBorder}`}
           >
-            {qrSummary.primary}
-          </p>
-          <dl className="mt-2 space-y-1 text-sm">
-            {qrSummary.detailLines.map((line) => (
-              <div key={line.label} className="break-all">
-                <dt className="inline text-neutral-500">{line.label}: </dt>
-                <dd
-                  className={`inline text-neutral-800 ${
-                    line.mono ? 'font-mono text-[13px]' : 'font-medium'
-                  }`}
-                >
-                  {line.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-
-      {/* QR X-ray card whenever a QR was decoded */}
-      {qrData && <QrXrayCard language={language} qr={qrData} />}
-
-      {/* Words that caused the warning */}
-      {showWarningCard && (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <h3 className="text-base font-bold text-neutral-900">
-            {result.verdict === 'COULD NOT CHECK THIS'
-              ? t.couldNotCheckHeading
-              : t.warningWordsHeading}
-          </h3>
-
-          {localizedReasons.length > 0 && (
-            <ul className="mt-2.5 space-y-1.5 text-base leading-relaxed text-neutral-700">
-              {localizedReasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          )}
-
-          {result.evidence.length > 0 && (
-            <ul className="mt-4 space-y-2 border-t border-neutral-100 pt-4">
+            <p className="text-sm font-bold text-neutral-700">{calm.evidenceHeading}</p>
+            <ul className="space-y-1.5">
               {result.evidence.map((quote, idx) => (
                 <li
                   key={`${quote}-${idx}`}
-                  className="text-base font-medium leading-relaxed text-neutral-900"
+                  className="text-base font-bold leading-relaxed text-neutral-950 break-words"
                 >
                   &ldquo;{quote}&rdquo;
                 </li>
               ))}
             </ul>
-          )}
+          </div>
+        )}
+      </div>
+
+      {/* 4. On STOP only: calming breath reminder */}
+      {result.verdict === 'STOP' && (
+        <div
+          data-testid="stop-breath-banner"
+          className="rounded-2xl border border-neutral-200 bg-white px-5 py-4 text-base font-semibold leading-relaxed text-neutral-900"
+        >
+          {calm.stopTakeABreath}
         </div>
       )}
 
-      {/* Reminder & reset */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-neutral-200 pt-4">
-        <p className="text-sm leading-relaxed text-neutral-600">
-          {t.trustReminder}
-        </p>
+      {/* 5. What to do now (at most 3 big buttons in thumb zone, most important first) */}
+      <div className="rounded-3xl border border-neutral-200 bg-white p-5 space-y-3">
+        <h2 className="text-base font-bold text-neutral-900">{calm.whatToDoHeading}</h2>
+
+        <div className="flex flex-col gap-3">
+          {/* Action 1: I already paid (on every result) */}
+          <button
+            type="button"
+            data-testid="result-already-paid-btn"
+            aria-label={paidCopy.entryButton}
+            onClick={onAlreadyPaid}
+            className="flex min-h-[54px] w-full items-center justify-center rounded-2xl bg-red-700 px-5 py-3 text-base font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          >
+            {paidCopy.entryButton}
+          </button>
+
+          {/* Action 2: Send this warning to family (WhatsApp share) */}
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="share-family-btn"
+            aria-label={calm.sendToFamilyAria}
+            className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border border-neutral-300 bg-white px-5 py-3 text-base font-bold text-neutral-950 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+          >
+            <Share2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{calm.sendToFamilyButton}</span>
+          </a>
+
+          {/* Action 3: Check something else */}
+          <button
+            type="button"
+            data-testid="check-something-else-btn"
+            aria-label={calm.checkSomethingElseButton}
+            onClick={onReset}
+            className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-neutral-950 px-5 py-3 text-base font-bold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+          >
+            <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{calm.checkSomethingElseButton}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 6. See details (closed by default): QR X-ray, rule number, rules version, model, time */}
+      <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden">
         <button
           type="button"
-          onClick={onReset}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 whitespace-nowrap shrink-0"
+          data-testid="see-details-toggle"
+          aria-expanded={detailsOpen}
+          aria-label={detailsOpen ? calm.hideDetailsButton : calm.seeDetailsButton}
+          onClick={() => setDetailsOpen((open) => !open)}
+          className="flex min-h-[52px] w-full items-center justify-between px-5 py-3 text-left text-base font-bold text-neutral-900 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
         >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          {t.checkAnother}
+          <span>{detailsOpen ? calm.hideDetailsButton : calm.seeDetailsButton}</span>
+          {detailsOpen ? (
+            <ChevronUp className="h-5 w-5 shrink-0 text-neutral-600" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-5 w-5 shrink-0 text-neutral-600" aria-hidden="true" />
+          )}
         </button>
+
+        {detailsOpen && (
+          <div
+            data-testid="see-details-content"
+            className="border-t border-neutral-200 p-4 space-y-4 bg-neutral-50/50"
+          >
+            {qrData && <QrXrayCard language={language} qr={qrData} />}
+
+            <dl className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white px-4 text-sm">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-neutral-600">{calm.detailsRuleLabel}</dt>
+                <dd className="font-mono font-bold text-neutral-950">{ruleDisplayLabel}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-neutral-600">{calm.detailsVersionLabel}</dt>
+                <dd className="font-mono font-semibold text-neutral-950">v{RULES_VERSION}</dd>
+              </div>
+              {modelUsed && (
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-neutral-600">{calm.detailsModelLabel}</dt>
+                  <dd className="font-mono font-semibold text-neutral-950">{modelUsed}</dd>
+                </div>
+              )}
+              {durationSeconds !== null && (
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-neutral-600">{calm.detailsTimeLabel}</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-neutral-950">
+                    {durationSeconds.toFixed(1)}s
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        )}
       </div>
     </section>
   );

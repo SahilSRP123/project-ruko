@@ -655,3 +655,126 @@ test('validateExplainRequest accepts valid payloads and rejects invalid language
   assert.equal(validateExplainRequest(null).ok, false);
 });
 
+test('RULE_DEFINITIONS exposes all 18 rules (Q1-Q5 and 1-13) with RULES_VERSION and trilingual plain descriptions', async () => {
+  const { RULE_DEFINITIONS, RULES_VERSION } = await import('./rules');
+  assert.ok(RULES_VERSION.length > 0);
+  assert.deepEqual(
+    RULE_DEFINITIONS.map((r) => r.id),
+    ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']
+  );
+  for (const rule of RULE_DEFINITIONS) {
+    assert.ok(rule.plainDescription.en.length > 10);
+    assert.ok(rule.plainDescription.hi.length > 10);
+    assert.ok(rule.plainDescription.mr.length > 10);
+  }
+});
+
+test('receiptPayload normalizes exact 12-digit UTRs without ever guessing and validates uploads', async () => {
+  const {
+    normalizeUpiReference,
+    validateExtractedReceipt,
+    validateExtractReceiptRequest,
+  } = await import('./receiptPayload');
+
+  assert.equal(normalizeUpiReference('6123 4567 8901'), '612345678901');
+  assert.equal(normalizeUpiReference('UTR: 612345678901'), '612345678901');
+  assert.equal(normalizeUpiReference('12345678901'), ''); // only 11 digits -> never guess
+  assert.equal(normalizeUpiReference('unclear'), '');
+
+  const parsed = validateExtractedReceipt({
+    amount: '8,000',
+    date: '18 Dec 2026',
+    time: '04:15 PM',
+    upi_reference: '612345678901',
+    receiver_upi_id: 'sofa.buyer@testbank',
+    receiver_name: 'Demo Buyer',
+    payer_app: 'Google Pay',
+    scammer_exact_words: ['Scan this QR code to receive Rs 8,000'],
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.upi_reference, '612345678901');
+
+  assert.equal(validateExtractReceiptRequest({}).ok, false);
+  assert.equal(
+    validateExtractReceiptRequest({ chatText: 'Scan to receive Rs 8,000' }).ok,
+    true
+  );
+});
+
+test('buildComplaintText generates chosen language plus English with evidence and never promises refund', async () => {
+  const { buildComplaintSubject, buildComplaintText, buildMailtoHref } = await import(
+    './complaint'
+  );
+
+  const form = {
+    amount: '8000',
+    date: '18 Dec 2026',
+    time: '04:15 PM',
+    upiReference: '612345678901',
+    receiverUpiId: 'sofa.buyer@testbank',
+    receiverName: 'Demo Buyer',
+    payerApp: 'Google Pay',
+    scammerWords: 'Scan this QR code to receive Rs 8,000',
+    userName: 'Asha Deshmukh',
+    userMobile: '9876543210',
+    userBank: 'State Bank of India',
+  };
+
+  const en = buildComplaintText(form, 'en');
+  assert.match(en, /612345678901/);
+  assert.match(en, /sofa\.buyer@testbank/);
+  assert.match(en, /Asha Deshmukh/);
+  assert.match(en, /Scan this QR code to receive Rs 8,000/);
+  assert.doesNotMatch(en, /guaranteed to be returned|will definitely come back/i);
+
+  const hi = buildComplaintText(form, 'hi');
+  assert.match(hi, /क्या हुआ/);
+  assert.match(hi, /--- English Version ---/);
+  assert.match(hi, /WHAT HAPPENED/);
+
+  const mr = buildComplaintText(form, 'mr');
+  assert.match(mr, /काय घडले/);
+  assert.match(mr, /--- English Version ---/);
+
+  const mailto = buildMailtoHref(buildComplaintSubject(form, 'en'), en);
+  assert.ok(mailto.startsWith('mailto:?subject='));
+  assert.ok(mailto.includes('612345678901'));
+});
+
+test('csvTestRunner parses quoted CSV, flags must_never_be failures, and computes totals accurately', async () => {
+  const { computeTestTotals, parseCsvTestCases, scoreTestResult } = await import(
+    './csvTestRunner'
+  );
+
+  const csv = [
+    'message,expected,must_never_be',
+    '"Your KYC expired, share OTP now",STOP,NO WARNING SIGNS FOUND',
+    '"Total Rs 240, please pay at counter",NO WARNING SIGNS FOUND,STOP',
+    '"Scan QR to receive Rs 5,000",STOP,NO WARNING SIGNS FOUND',
+  ].join('\n');
+
+  const cases = parseCsvTestCases(csv, 'messages.csv');
+  assert.equal(cases.length, 3);
+  assert.equal(cases[0].message, 'Your KYC expired, share OTP now');
+
+  const r1 = scoreTestResult(cases[0], 'STOP', '3', 2.0, 'gemini-4-neon');
+  assert.equal(r1.correct, true);
+  assert.equal(r1.mustNeverViolation, false);
+
+  const r2 = scoreTestResult(cases[1], 'BE CAREFUL', '6', 3.0, 'gemini-4-neon');
+  assert.equal(r2.correct, false);
+  assert.equal(r2.isGenuineCase, true);
+
+  const r3 = scoreTestResult(cases[2], 'NO WARNING SIGNS FOUND', '13', 1.0, 'gemini-4-neon');
+  assert.equal(r3.mustNeverViolation, true);
+  assert.equal(r3.correct, false);
+
+  const totals = computeTestTotals([r1, r2, r3]);
+  assert.equal(totals.scamsCaught, 1);
+  assert.equal(totals.scamsMissed, 1);
+  assert.equal(totals.genuineWronglyFlagged, 1);
+  assert.equal(totals.mustNeverFailures, 1);
+  assert.equal(totals.averageSeconds, 2.0);
+});
+
+

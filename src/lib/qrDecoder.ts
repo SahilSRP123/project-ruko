@@ -18,16 +18,43 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
+interface RawQrHit {
+  data: string;
+  qrAreaRatio: number;
+}
+
 function tryDecodeCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,
-  height: number
-): string | null {
+  height: number,
+  drawnW: number,
+  drawnH: number
+): RawQrHit | null {
   const imageData = ctx.getImageData(0, 0, width, height);
   const code = jsQR(imageData.data, imageData.width, imageData.height, {
     inversionAttempts: 'attemptBoth',
   });
-  return code?.data?.trim() || null;
+  const text = code?.data?.trim();
+  if (!code || !text) return null;
+
+  const loc = code.location;
+  const xs = [
+    loc.topLeftCorner.x,
+    loc.topRightCorner.x,
+    loc.bottomRightCorner.x,
+    loc.bottomLeftCorner.x,
+  ];
+  const ys = [
+    loc.topLeftCorner.y,
+    loc.topRightCorner.y,
+    loc.bottomRightCorner.y,
+    loc.bottomLeftCorner.y,
+  ];
+  const qrW = Math.max(1, Math.max(...xs) - Math.min(...xs));
+  const qrH = Math.max(1, Math.max(...ys) - Math.min(...ys));
+  const qrAreaRatio = (qrW * qrH) / Math.max(1, drawnW * drawnH);
+
+  return { data: text, qrAreaRatio };
 }
 
 interface CropRegion {
@@ -43,7 +70,7 @@ function drawRegionWithPadding(
   maxSide: number,
   padding: number,
   thresholdContrast: boolean
-): string | null {
+): RawQrHit | null {
   if (region.sw <= 0 || region.sh <= 0) return null;
 
   const scale = Math.min(1, maxSide / Math.max(region.sw, region.sh));
@@ -83,10 +110,17 @@ function drawRegionWithPadding(
     ctx.putImageData(imageData, 0, 0);
   }
 
-  return tryDecodeCanvas(ctx, canvas.width, canvas.height);
+  return tryDecodeCanvas(ctx, canvas.width, canvas.height, drawW, drawH);
 }
 
-export async function decodeQrFromFile(file: File): Promise<ParsedQr | null> {
+export interface DecodedQrWithContext {
+  qr: ParsedQr;
+  hasSurroundingScreen: boolean;
+}
+
+export async function decodeQrWithContext(
+  file: File
+): Promise<DecodedQrWithContext | null> {
   if (!file.type.startsWith('image/')) {
     return null;
   }
@@ -96,6 +130,7 @@ export async function decodeQrFromFile(file: File): Promise<ParsedQr | null> {
   const h = img.naturalHeight || img.height;
   if (!w || !h) return null;
 
+  const isTallScreenshot = h / w > 1.35 || w / h > 1.45;
   const full: CropRegion = { sx: 0, sy: 0, sw: w, sh: h };
 
   const fullAttempts: Array<{ maxSide: number; padding: number; threshold: boolean }> = [
@@ -106,15 +141,18 @@ export async function decodeQrFromFile(file: File): Promise<ParsedQr | null> {
   ];
 
   for (const attempt of fullAttempts) {
-    const decoded = drawRegionWithPadding(
+    const hit = drawRegionWithPadding(
       img,
       full,
       attempt.maxSide,
       attempt.padding,
       attempt.threshold
     );
-    if (decoded) {
-      return parseUpiQr(decoded);
+    if (hit) {
+      return {
+        qr: parseUpiQr(hit.data),
+        hasSurroundingScreen: isTallScreenshot || hit.qrAreaRatio < 0.45,
+      };
     }
   }
 
@@ -126,11 +164,19 @@ export async function decodeQrFromFile(file: File): Promise<ParsedQr | null> {
   ];
 
   for (const region of regions) {
-    const decoded = drawRegionWithPadding(img, region, 1200, 24, false);
-    if (decoded) {
-      return parseUpiQr(decoded);
+    const hit = drawRegionWithPadding(img, region, 1200, 24, false);
+    if (hit) {
+      return {
+        qr: parseUpiQr(hit.data),
+        hasSurroundingScreen: true,
+      };
     }
   }
 
   return null;
+}
+
+export async function decodeQrFromFile(file: File): Promise<ParsedQr | null> {
+  const result = await decodeQrWithContext(file);
+  return result?.qr ?? null;
 }

@@ -121,7 +121,7 @@ export interface UiStrings {
 export const UI_STRINGS: Record<Language, UiStrings> = {
   en: {
     brandName: 'Ruko',
-    helplineCta: 'Already paid? Call 1930.',
+    helplineCta: 'Already paid? Call 1930 now',
     languageNavLabel: 'Choose language',
     pageTitle: 'Check before you pay',
     pageSubtitle: 'Add a QR code image, a chat or SMS screenshot, or paste the message.',
@@ -247,7 +247,7 @@ export const UI_STRINGS: Record<Language, UiStrings> = {
   },
   hi: {
     brandName: 'रुको',
-    helplineCta: 'पैसे कट गए? 1930 पर कॉल करें।',
+    helplineCta: 'पैसे कट गए? अभी 1930 पर कॉल करें',
     languageNavLabel: 'भाषा चुनें',
     pageTitle: 'भुगतान करने से पहले जाँचें',
     pageSubtitle: 'QR कोड की तस्वीर, चैट या SMS का स्क्रीनशॉट जोड़ें, या संदेश पेस्ट करें।',
@@ -377,7 +377,7 @@ export const UI_STRINGS: Record<Language, UiStrings> = {
   },
   mr: {
     brandName: 'रुको',
-    helplineCta: 'पैसे गेले? 1930 वर कॉल करा.',
+    helplineCta: 'पैसे गेले? आत्ता 1930 वर कॉल करा',
     languageNavLabel: 'भाषा निवडा',
     pageTitle: 'पेमेंट करण्यापूर्वी तपासा',
     pageSubtitle: 'QR कोडचा फोटो, चॅट किंवा SMS चा स्क्रीनशॉट जोडा, किंवा संदेश पेस्ट करा.',
