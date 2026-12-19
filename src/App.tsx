@@ -21,6 +21,7 @@ import {
   type ExplanationStatus,
 } from './components/ResultPanel';
 import { TestedScreen } from './components/TestedScreen';
+import { DevelopersScreen } from './components/DevelopersScreen';
 import { ALREADY_PAID_COPY } from './lib/alreadyPaidCopy';
 import { CALM_UI_COPY } from './lib/calmUiCopy';
 import { resolveEffectiveInputs, type ValidatedImagePayload } from './lib/chatInput';
@@ -52,6 +53,7 @@ const SCREEN_TABS: ReadonlyArray<ScreenId> = [
   'how-it-works',
   'rules',
   'tested',
+  'developers',
 ];
 
 function readSavedLanguage(): Language {
@@ -78,6 +80,9 @@ export default function App() {
   const [language, setLanguage] = useState<Language>(readSavedLanguage);
   const [activeScreen, setActiveScreen] = useState<ActiveView>('check');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<
+    (Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> }) | null
+  >(null);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -285,6 +290,62 @@ export default function App() {
         setIsPreparingImage(false);
       }
     }
+  };
+
+  // Installable app: register the service worker and offer "Install Ruko" when the browser allows it.
+  useEffect(() => {
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    }
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> });
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  // Share to Ruko: open a shared message or screenshot straight in the check, then delete it from the device.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('shared')) return;
+    window.history.replaceState(null, '', '/');
+    if (params.get('shared') !== '1' || !('caches' in window)) return;
+    void (async () => {
+      try {
+        const inbox = await caches.open('ruko-share-inbox');
+        const textRes = await inbox.match('/shared/text');
+        const imageRes = await inbox.match('/shared/image');
+        await caches.delete('ruko-share-inbox');
+        if (imageRes) {
+          const blob = await imageRes.blob();
+          const name = decodeURIComponent(imageRes.headers.get('X-File-Name') || 'shared.png');
+          await handleSelectImageFile(new File([blob], name, { type: blob.type || 'image/png' }));
+        }
+        if (textRes) {
+          const text = (await textRes.text()).trim().slice(0, 4000);
+          if (text) {
+            setShowPasteBox(true);
+            setMessageText(text);
+          }
+        }
+      } catch {
+        // Nothing shared could be read; the user can still paste or upload.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => undefined);
+    setInstallPrompt(null);
   };
 
   const handlePasteButtonClick = async () => {
@@ -608,6 +669,16 @@ export default function App() {
                   </button>
                 );
               })}
+              {installPrompt && (
+                <button
+                  type="button"
+                  data-testid="install-ruko"
+                  onClick={handleInstallClick}
+                  className="inline-flex min-h-[48px] items-center rounded-xl bg-red-700 px-4 text-base font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 whitespace-nowrap"
+                >
+                  {language === 'hi' ? 'Ruko ऐप इंस्टॉल करें' : language === 'mr' ? 'Ruko अ‍ॅप इन्स्टॉल करा' : 'Install Ruko app'}
+                </button>
+              )}
             </div>
           </nav>
         )}
@@ -653,6 +724,8 @@ export default function App() {
           <OurRulesScreen language={language} onBackToCheck={() => navigateToScreen('check')} />
         ) : activeScreen === 'tested' ? (
           <TestedScreen language={language} onBackToCheck={() => navigateToScreen('check')} />
+        ) : activeScreen === 'developers' ? (
+          <DevelopersScreen language={language} onBackToCheck={() => navigateToScreen('check')} />
         ) : activeScreen === 'already-paid' ? (
           <AlreadyPaidScreen
             language={language}
