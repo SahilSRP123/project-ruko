@@ -47,6 +47,30 @@ interface VerdictTheme {
   Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }
 
+const REPORT_COPY: Record<Language, { chakshu: string; chakshuNote: string; checkUpi: string; checkUpiNote: string; alreadyPaidLink: string }> = {
+  en: {
+    chakshu: 'Report this on Chakshu',
+    chakshuNote: "Don't pay. Block this person. Report the message to the government (Sanchar Saathi).",
+    checkUpi: 'Check this UPI ID on cybercrime.gov.in',
+    checkUpiNote: 'Opens the official "Report & Check Suspect" page. No match does not mean it is genuine.',
+    alreadyPaidLink: 'Already paid? Get help now',
+  },
+  hi: {
+    chakshu: 'चक्षु पर रिपोर्ट करें',
+    chakshuNote: 'पैसे न भेजें। इस व्यक्ति को ब्लॉक करें। संदेश की शिकायत सरकार (संचार साथी) से करें।',
+    checkUpi: 'यह UPI ID cybercrime.gov.in पर जाँचें',
+    checkUpiNote: 'सरकारी "Report & Check Suspect" पेज खुलेगा। रिकॉर्ड न मिलना असली होने का सबूत नहीं है।',
+    alreadyPaidLink: 'पैसे भेज दिए? अभी मदद लें',
+  },
+  mr: {
+    chakshu: 'चक्षूवर तक्रार करा',
+    chakshuNote: 'पैसे पाठवू नका. या व्यक्तीला ब्लॉक करा. मेसेजची तक्रार सरकारकडे (संचार साथी) करा.',
+    checkUpi: 'हा UPI ID cybercrime.gov.in वर तपासा',
+    checkUpiNote: 'सरकारी "Report & Check Suspect" पान उघडेल. नोंद न सापडणे म्हणजे खरे असल्याचा पुरावा नाही.',
+    alreadyPaidLink: 'पैसे पाठवले? आता मदत घ्या',
+  },
+};
+
 const VERDICT_THEMES: Record<VerdictCode, VerdictTheme> = {
   STOP: {
     bannerBg: 'bg-red-50',
@@ -282,16 +306,40 @@ export function ResultPanel({
         <h2 className="text-base font-bold text-neutral-900">{calm.whatToDoHeading}</h2>
 
         <div className="flex flex-col gap-3">
-          {/* Action 1: I already paid (on every result) */}
-          <button
-            type="button"
-            data-testid="result-already-paid-btn"
-            aria-label={paidCopy.entryButton}
-            onClick={onAlreadyPaid}
-            className="flex min-h-[54px] w-full items-center justify-center rounded-2xl bg-red-700 px-5 py-3 text-base font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-          >
-            {paidCopy.entryButton}
-          </button>
+          {/* Action 1 depends on the verdict: before any money moves, report; after, get help */}
+          {result.verdict === 'STOP' ? (
+            <a
+              href="https://sancharsaathi.gov.in/sfc/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="report-chakshu-btn"
+              className="flex min-h-[54px] w-full flex-col items-center justify-center rounded-2xl bg-red-700 px-5 py-3 text-center text-base font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            >
+              <span>{REPORT_COPY[language].chakshu}</span>
+              <span className="mt-0.5 text-sm font-medium text-red-50">{REPORT_COPY[language].chakshuNote}</span>
+            </a>
+          ) : result.verdict === 'BE CAREFUL' ? (
+            <a
+              href="https://cybercrime.gov.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="check-upi-btn"
+              className="flex min-h-[54px] w-full flex-col items-center justify-center rounded-2xl bg-amber-600 px-5 py-3 text-center text-base font-bold text-white transition-colors hover:bg-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+            >
+              <span>{REPORT_COPY[language].checkUpi}</span>
+              <span className="mt-0.5 text-sm font-medium text-amber-50">{REPORT_COPY[language].checkUpiNote}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              data-testid="result-already-paid-btn"
+              aria-label={paidCopy.entryButton}
+              onClick={onAlreadyPaid}
+              className="flex min-h-[54px] w-full items-center justify-center rounded-2xl bg-red-700 px-5 py-3 text-base font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            >
+              {paidCopy.entryButton}
+            </button>
+          )}
 
           {/* Action 2: Send this warning to family (WhatsApp share) */}
           <a
@@ -318,6 +366,16 @@ export function ResultPanel({
             <span>{calm.checkSomethingElseButton}</span>
           </button>
         </div>
+        {(result.verdict === 'STOP' || result.verdict === 'BE CAREFUL') && (
+          <button
+            type="button"
+            data-testid="result-already-paid-link"
+            onClick={onAlreadyPaid}
+            className="min-h-[48px] w-full text-center text-base font-semibold text-red-800 underline underline-offset-4"
+          >
+            {REPORT_COPY[language].alreadyPaidLink}
+          </button>
+        )}
       </div>
 
       {/* 6. See details (closed by default): QR X-ray, rule number, rules version, model, time */}
