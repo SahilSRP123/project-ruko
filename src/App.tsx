@@ -441,17 +441,8 @@ export default function App() {
       analysisFailed: nextAnalysisFailed,
     });
 
-    setProgressStage('explain');
-    const explainRes = await requestExplanation(
-      evaluated,
-      effective.qr,
-      languageRef.current
-    );
-
-    if (checkRequestIdRef.current !== requestId) {
-      return;
-    }
-
+    // The verdict is final once the rules have run. Show it now and let the
+    // plain-language explanation fill in when it arrives.
     stopSlowTimer();
     setLastCheckedQr(effective.qr);
     setLastCheckedQrUnreadable(
@@ -460,11 +451,30 @@ export default function App() {
     );
     setModelUsed(nextModel);
     setDurationSeconds((performance.now() - startMs) / 1000);
-    setExplanation(explainRes.text);
-    setExplanationStatus(explainRes.status);
+    setExplanation('');
+    setExplanationStatus('loading');
     setResult(evaluated);
     setIsChecking(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const explainPromise = requestExplanation(
+      evaluated,
+      effective.qr,
+      languageRef.current
+    );
+    const explainId = explainRequestIdRef.current;
+    const explainRes = await explainPromise;
+
+    // A newer check, or a language switch, owns the explanation now.
+    if (
+      checkRequestIdRef.current !== requestId ||
+      explainRequestIdRef.current !== explainId
+    ) {
+      return;
+    }
+
+    setExplanation(explainRes.text);
+    setExplanationStatus(explainRes.status);
   };
 
   const handleSubmitCheck = async (event: React.FormEvent) => {

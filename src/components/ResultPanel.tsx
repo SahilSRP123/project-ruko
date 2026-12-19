@@ -265,9 +265,12 @@ export function ResultPanel({
         {/* 2. One plain sentence why */}
         <p
           data-testid="verdict-explanation"
-          className={`text-lg font-semibold leading-relaxed ${theme.bodyText}`}
+          className={`text-lg font-semibold leading-relaxed ${theme.bodyText} ${
+            explanationStatus === 'loading' ? 'animate-pulse opacity-70' : ''
+          }`}
         >
           {plainReason}
+          {explanationStatus === 'loading' ? '…' : ''}
         </p>
 
         {/* 3. Scammer's exact words highlighted as evidence */}
