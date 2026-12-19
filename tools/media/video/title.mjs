@@ -1,0 +1,17 @@
+import fs from 'fs'; import { connect } from './cdp_lib.mjs';
+const OUT = '/private/tmp/claude-501/s/891636484471/scratchpad/frames_title';
+fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT);
+const { send, ev, on } = await connect(); const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+await send('Page.enable'); await send('Page.navigate', { url: 'http://localhost:3199/video/stage.html?t=' + Date.now() }); await sleep(3500);
+await ev(`document.getElementById('brand').style.display='none'; document.body.style.background='#c62828'`);
+const frames = [];
+on((m) => { if (m.method !== 'Page.screencastFrame') return; const f = `${OUT}/t${String(frames.length).padStart(4, '0')}.jpg`;
+  fs.writeFileSync(f, Buffer.from(m.params.data, 'base64')); frames.push({ f, t: m.params.metadata.timestamp }); send('Page.screencastFrameAck', { sessionId: m.params.sessionId }); });
+await send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+await sleep(200);
+await ev(`showNow('s-title')`);
+await sleep(5000);
+await send('Page.stopScreencast'); await sleep(300);
+fs.writeFileSync(`${OUT}/list.json`, JSON.stringify(frames)); console.log('title frames', frames.length, (frames.at(-1).t - frames[0].t).toFixed(2), 's');
+process.exit(0);

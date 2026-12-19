@@ -1,0 +1,215 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Noto+Sans+Devanagari:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0f0f10;font-family:'Plus Jakarta Sans',sans-serif;color:#111}
+.slide{position:absolute;inset:0;display:none;background:#fff;padding:90px 120px}
+.slide.on{display:flex;flex-direction:column;justify-content:center}
+.red{color:#c62828}.muted{color:#5a5a5a}.blue{color:#1565c0}.green{color:#2e7d32}.amber{color:#b26a00}
+h1{font-size:96px;font-weight:800;letter-spacing:-2px;line-height:1.05}
+h2{font-size:64px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+p.lead{font-size:38px;line-height:1.35;margin-top:28px}
+.dev{font-family:'Noto Sans Devanagari',sans-serif}
+.in{opacity:0;transform:translateY(30px);animation:up .7s ease forwards}
+.d1{animation-delay:.4s}.d2{animation-delay:1.1s}.d3{animation-delay:1.8s}.d4{animation-delay:2.5s}.d5{animation-delay:3.2s}.d6{animation-delay:3.9s}.d7{animation-delay:4.6s}
+@keyframes up{to{opacity:1;transform:none}}
+.pop{opacity:0;transform:scale(.6);animation:pop .6s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes pop{to{opacity:1;transform:none}}
+.badge{display:inline-block;background:#c62828;color:#fff;border-radius:24px;padding:18px 34px;font-size:44px;font-weight:800}
+.card{border:4px solid #111;border-radius:28px;padding:34px 40px;background:#fff}
+.mono{font-family:'IBM Plex Mono',monospace}
+/* title */
+#s-title{background:#c62828;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+#s-title.on{display:flex}
+#s-title .logo{font-size:220px;font-weight:800;line-height:1}
+#s-title .sub{font-size:52px;font-weight:700;margin-top:24px}
+#s-title .tiny{font-size:30px;margin-top:40px;color:rgba(255,255,255,.9)}
+/* qr anatomy */
+.url{font-size:40px;margin-top:40px;padding:30px 36px;background:#111;color:#fff;border-radius:22px;white-space:nowrap}
+.url span{border-radius:10px;padding:2px 6px;transition:background .4s}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:40px}
+.field{border:3px solid #ddd;border-radius:20px;padding:22px 26px;font-size:30px}
+.field b{display:block;font-size:34px;margin-bottom:6px}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:60px}
+.step{border-radius:30px;padding:40px;min-height:420px;border:5px solid}
+.step .n{font-size:90px;font-weight:800}
+.step .t{font-size:44px;font-weight:800;margin:10px 0 18px}
+.step .x{font-size:30px;line-height:1.4}
+.arrowline{height:8px;background:#111;margin-top:30px;transform-origin:left;transform:scaleX(0);animation:grow 3s ease forwards .4s}
+@keyframes grow{to{transform:scaleX(1)}}
+/* demo layout */
+#demo{position:absolute;inset:0;display:none;background:linear-gradient(135deg,#fff 0%,#fff5f5 100%)}
+#demo.on{display:block}
+#phone{position:absolute;right:200px;top:40px;width:430px;height:1000px;border-radius:64px;background:#111;padding:28px 20px;box-shadow:0 40px 80px rgba(0,0,0,.25)}
+#phone iframe{width:390px;height:944px;border:0;border-radius:40px;background:#fff}
+#cap{position:absolute;left:120px;top:170px;width:1060px}
+#cap .k{font-size:30px;font-weight:800;color:#c62828;letter-spacing:2px;text-transform:uppercase}
+#cap .h{font-size:68px;font-weight:800;line-height:1.08;margin-top:16px;letter-spacing:-1px}
+#cap .b{font-size:36px;line-height:1.4;margin-top:28px;color:#333}
+#cap .chip{display:inline-block;margin-top:34px;font-size:30px;font-weight:700;border:3px solid #111;border-radius:999px;padding:12px 26px}
+#cap.anim .k,#cap.anim .h,#cap.anim .b,#cap.anim .chip{opacity:0;transform:translateY(24px);animation:up .6s ease forwards}
+#cap.anim .h{animation-delay:.15s}#cap.anim .b{animation-delay:.35s}#cap.anim .chip{animation-delay:.6s}
+#prog{position:absolute;left:120px;bottom:70px;display:flex;gap:12px}
+#prog i{width:46px;height:8px;border-radius:4px;background:#e0e0e0}
+#prog i.done{background:#c62828}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:56px}
+.stat{border-radius:30px;padding:40px;background:#f6f6f6}
+.stat .v{font-size:110px;font-weight:800;line-height:1}
+.stat .l{font-size:32px;margin-top:14px;color:#333}
+.agenda{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:50px}
+.ag{display:flex;gap:22px;align-items:center;border:4px solid #111;border-radius:26px;padding:26px 28px;background:#fff}
+.ag .ai{font-size:54px}
+.ag .at{font-size:36px;font-weight:800}
+.ag .at span{color:#c62828}
+.ag .ax{font-size:26px;color:#555;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:50px}
+.li{font-size:36px;line-height:1.5;margin:10px 0}
+
+#wipe{position:absolute;inset:0;z-index:50;pointer-events:none;background:#c62828;transform:translateX(-101%)}
+#wipe.go{animation:wipe 1s cubic-bezier(.77,0,.18,1) forwards}
+@keyframes wipe{0%{transform:translateX(-101%)}45%,55%{transform:translateX(0)}100%{transform:translateX(101%)}}
+#wipe .wl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-family:'Noto Sans Devanagari';font-size:150px;font-weight:800}
+#brand{position:absolute;right:56px;top:40px;z-index:40;font-family:'Noto Sans Devanagari';font-weight:800;font-size:34px;color:#c62828;background:#fff;border-radius:16px;padding:6px 18px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.18;z-index:0;animation:float 14s ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(120px,-80px) scale(1.25)}}
+.slide>*:not(.blob){position:relative;z-index:1}
+#phone{transform:translateY(120%) rotate(4deg)}
+#demo.on #phone{animation:phoneIn 1.1s cubic-bezier(.2,1,.3,1) .2s forwards}
+@keyframes phoneIn{to{transform:none}}
+.kb{animation:kb 9s ease-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.06)}}
+#cap .h{transition:color .3s}
+
+#s-title .tri{position:relative;width:1600px;height:300px}
+#s-title .w{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+#s-title .big{font-size:230px;font-weight:800;line-height:1}
+#s-title .lang{font-size:34px;font-weight:700;letter-spacing:3px;margin-top:6px;opacity:.85;text-transform:uppercase}
+#s-title .w1{animation:flash .75s cubic-bezier(.2,.9,.2,1) .15s forwards}
+#s-title .w2{animation:flash .75s cubic-bezier(.2,.9,.2,1) .85s forwards}
+#s-title .w3{animation:flash .75s cubic-bezier(.2,.9,.2,1) 1.55s forwards}
+#s-title .w4{animation:land .6s cubic-bezier(.2,1.4,.4,1) 2.25s forwards}
+@keyframes flash{0%{opacity:0;transform:scale(1.6);filter:blur(14px)}22%{opacity:1;transform:scale(1);filter:blur(0)}78%{opacity:1;transform:scale(.97);filter:blur(0)}100%{opacity:0;transform:scale(.75) translateY(-30px);filter:blur(10px)}}
+@keyframes land{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+</style></head><body>
+<div id="wipe"><div class="wl">रुको</div></div><div id="brand">रुको · Ruko</div>
+
+<section class="slide" id="s-title">
+  <div class="tri">
+    <div class="w w1"><div class="big">Ruko</div><div class="lang">English · stop</div></div>
+    <div class="w w2"><div class="big dev">रुको</div><div class="lang dev">हिंदी</div></div>
+    <div class="w w3"><div class="big dev">थांबा</div><div class="lang dev">मराठी</div></div>
+    <div class="w w4"><div class="big dev">रुको</div></div>
+  </div>
+  <div class="sub in" style="animation-delay:2.5s">Ruko — check before you pay</div>
+  <div class="tiny in" style="animation-delay:3s">Stops UPI QR and message scams · English · हिंदी · मराठी</div>
+</section>
+
+<section class="slide" id="s-problem"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <div class="in"><span class="badge">The scam</span></div>
+  <h1 class="in d1" style="margin-top:40px">"Scan this QR to <span class="red">receive</span> Rs 8,000 for your sofa."</h1>
+  <p class="lead in d2">A woman in Hyderabad selling her sofa online lost <b>Rs 12.2 lakh</b> to a "buyer" who sent QR codes to "receive" money.</p>
+  <p class="lead in d3 muted" style="font-size:30px">Source: Telangana Today, 25 Nov 2026</p>
+  <div class="card in d4" style="margin-top:50px;border-color:#c62828"><h2 class="red">No UPI QR can give you money.</h2><p class="lead" style="margin-top:10px">Paying one (scan + UPI PIN) only sends money out of your account.</p></div>
+</section>
+
+<section class="slide" id="s-qr"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <h2 class="in">What a UPI QR really says</h2>
+  <div class="url mono in d1">upi://<span id="u1">pay</span>?<span id="u2">pa=sofa.buyer@testbank</span>&amp;<span id="u3">pn=Rahul</span>&amp;<span id="u4">am=8000</span>&amp;<span id="u5">tn=…</span>&amp;<span id="u6">mc=…</span></div>
+  <div class="fields">
+    <div class="field in d2"><b class="red">pay vs mandate</b>pay = money leaves you once · mandate = AutoPay, again and again</div>
+    <div class="field in d3"><b>pa · pn</b>Who really gets the money, and the name they typed</div>
+    <div class="field in d4"><b>am</b>Amount already filled in by the "buyer"</div>
+    <div class="field in d5"><b class="red">tn (note)</b>Scammers write "refund" or "cashback" here</div>
+    <div class="field in d6"><b>mc</b>Merchant code. Missing = a person, not a shop</div>
+    <div class="field in d7"><b>sign</b>Signed merchant QR</div>
+  </div>
+  <p class="lead in d7" style="margin-top:36px">Ruko decodes every field <b>in code</b> — the <b>QR X-ray</b>. No AI guessing.</p>
+</section>
+
+<section class="slide" id="s-how"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <h2 class="in">How Ruko decides</h2>
+  <div class="steps">
+    <div class="step in d1" style="border-color:#2e7d32"><div class="n green">1</div><div class="t">Gemini reads</div><div class="x">Gemini 4 Neon turns the chat, SMS or screenshot into facts: does it promise money? ask for a PIN or OTP? threaten? push AutoPay?</div></div>
+    <div class="step in d2" style="border-color:#c62828"><div class="n red">2</div><div class="t">Rules decide</div><div class="x">18 fixed rules in code compare the facts with the QR X-ray. Same input, same answer. STOP always wins.</div></div>
+    <div class="step in d3" style="border-color:#1565c0"><div class="n blue">3</div><div class="t">Gemini explains</div><div class="x">Two simple sentences in English, हिंदी or मराठी. It cannot change the result, and never says "safe".</div></div>
+  </div>
+  <div class="arrowline"></div>
+</section>
+
+<section class="slide" id="s-agenda"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <h2 class="in">In this demo</h2>
+  <div class="agenda"><div class="ag in" style="animation-delay:0.50s"><div class="ai">🛑</div><div><div class="at"><span>1</span> Scam QR</div><div class="ax">STOP in seconds</div></div></div><div class="ag in" style="animation-delay:0.95s"><div class="ai">🗣️</div><div><div class="at"><span>2</span> हिंदी · मराठी</div><div class="ax">same answer, your language</div></div></div><div class="ag in" style="animation-delay:1.40s"><div class="ai">🔍</div><div><div class="at"><span>3</span> QR X-ray</div><div class="ax">every field, in code</div></div></div><div class="ag in" style="animation-delay:1.85s"><div class="ai">💸</div><div><div class="at"><span>4</span> “Cashback” QR</div><div class="ax">caught with no AI</div></div></div><div class="ag in" style="animation-delay:2.30s"><div class="ai">📩</div><div><div class="at"><span>5</span> Fake KYC SMS</div><div class="ax">asks for OTP → STOP</div></div></div><div class="ag in" style="animation-delay:2.75s"><div class="ai">🧾</div><div><div class="at"><span>6</span> Genuine bill</div><div class="ax">what it checked</div></div></div><div class="ag in" style="animation-delay:3.20s"><div class="ai">🆘</div><div><div class="at"><span>7</span> Already paid?</div><div class="ax">complaint, written for you</div></div></div><div class="ag in" style="animation-delay:3.65s"><div class="ai">📖</div><div><div class="at"><span>8</span> Open rules</div><div class="ax">all 18, plain words</div></div></div><div class="ag in" style="animation-delay:4.10s"><div class="ai">🔌</div><div><div class="at"><span>9</span> API</div><div class="ax">for payment apps</div></div></div></div>
+  <div class="in" style="animation-delay:4.7s;margin-top:40px;font-size:34px;font-weight:700;color:#555">Then: test results · architecture · what's next</div>
+</section>
+
+<div id="demo">
+  <div id="cap"><div class="k"></div><div class="h"></div><div class="b"></div><div class="chip"></div></div>
+  <div id="prog"></div>
+  <div id="phone"><iframe id="app" src="about:blank"></iframe></div>
+</div>
+
+<section class="slide" id="s-stats"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <h2 class="in">Tested through the real pipeline</h2>
+  <p class="lead in d1 muted" style="font-size:32px">57 made-up cases on Gemini 4 Neon: 38 everyday messages, 14 tough cases, 5 screenshots</p>
+  <div class="stats">
+    <div class="stat in d2"><div class="v red"><span class="count" data-to="33">0</span>/33</div><div class="l">scams caught</div></div>
+    <div class="stat in d3"><div class="v"><span class="count" data-to="0">0</span>/24</div><div class="l">genuine messages wrongly flagged</div></div>
+    <div class="stat in d4"><div class="v">5/5</div><div class="l">same answer, same input</div></div>
+    <div class="stat in d5"><div class="v">0</div><div class="l">prompt injections that got an all-clear</div></div>
+    <div class="stat in d6"><div class="v">&lt;1 ms</div><div class="l">QR-only check, no AI</div></div>
+    <div class="stat in d7"><div class="v">~5 s</div><div class="l">full check with Gemini</div></div>
+  </div>
+</section>
+
+<section class="slide" id="s-arch" style="padding:50px 80px">
+  <h2 class="in" style="font-size:52px">Architecture</h2>
+  <div class="in d1" style="margin-top:20px;overflow:hidden;border-radius:20px"><img class="kb" src="architecture.png" style="width:1700px;display:block"></div>
+</section>
+
+<section class="slide" id="s-platform"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <h2 class="in">One website. Use it, install it, or call it.</h2>
+  <div class="in d1" style="display:inline-block;margin-top:26px;background:#111;color:#fff;border-radius:999px;padding:16px 36px;font-size:40px;font-weight:800">🌐 ruko-205178057385.asia-south1.run.app</div>
+  <div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:44px">
+    <div class="card in d2"><div class="t" style="font-size:44px;font-weight:800">🌐 Web</div><p class="li">Open the link in any browser</p><p class="li">No login, nothing stored</p></div>
+    <div class="card in d3"><div class="t" style="font-size:44px;font-weight:800">📱 App</div><p class="li">Tap <b>Install Ruko app</b> on the website</p><p class="li">Android: share a WhatsApp chat straight to Ruko</p></div>
+    <div class="card in d4"><div class="t" style="font-size:44px;font-weight:800">🔌 API</div><p class="li mono" style="font-size:28px">POST /api/v1/qr</p><p class="li mono" style="font-size:28px">POST /api/v1/check</p><p class="li">Docs + live tester on the <b>For developers</b> tab</p></div>
+  </div>
+</section>
+
+<section class="slide" id="s-next"><div class="blob" style="width:700px;height:700px;background:#c62828;right:-200px;top:-200px"></div><div class="blob" style="width:500px;height:500px;background:#1565c0;left:-150px;bottom:-200px;animation-delay:-5s"></div>
+  <h2 class="in">What comes next</h2>
+  <p class="li in d1">✅ <b>Now:</b> QR X-ray · scam messages in 3 languages · report and complaint help · API · installable app</p>
+  <p class="li in d2">➡️ <b>Next:</b> WhatsApp bot on the same API</p>
+  <p class="li in d3">➡️ <b>Next:</b> "Did they really pay?" — match a payment screenshot with your own bank SMS</p>
+  <p class="li in d4">➡️ <b>Next:</b> learn from reports (with consent); new rules suggested by AI, approved and tested by people</p>
+  <p class="li in d5">➡️ <b>With a bank partner:</b> confirm payments at the source, with the user's consent</p>
+</section>
+
+<section class="slide" id="s-end" style="background:#c62828;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center">
+  <div class="dev pop" style="font-size:180px;font-weight:800">रुको</div>
+  <div class="in d1" style="font-size:54px;font-weight:800;margin-top:10px">Check before you pay.</div>
+  <div class="in d2" style="font-size:44px;font-weight:800;margin-top:34px;background:rgba(255,255,255,.16);border-radius:22px;padding:14px 34px" id="endurl">ruko-205178057385.asia-south1.run.app</div>
+  <div class="in d2" style="font-size:30px;margin-top:22px">Web · App · API &nbsp;|&nbsp; Built with Google AI Studio · Gemini 4 Neon · Cloud Run</div>
+  <div class="in d3" style="font-size:40px;font-weight:800;margin-top:50px">Already paid a scammer? Call 1930.</div>
+</section>
+
+<script>
+const ids=[...document.querySelectorAll('.slide')].map(s=>s.id);
+window.showNow=(id)=>{document.querySelectorAll('.slide').forEach(s=>{s.classList.remove('on');s.style.display=''});document.getElementById('demo').classList.remove('on');
+  if(id==='demo'){document.getElementById('demo').classList.add('on');return}
+  const el=document.getElementById(id);const clone=el.cloneNode(true);el.replaceWith(clone);clone.classList.add('on');
+  if(id==='s-title'||id==='s-end')clone.style.display='flex';
+  if(id==='s-qr'){const hl=['u1','u2','u4','u5','u6'];hl.forEach((h,i)=>setTimeout(()=>{const s=clone.querySelector('#'+h);if(s)s.style.background='#c62828'},1500+i*700))}
+  if(id==='s-stats'){setTimeout(()=>clone.querySelectorAll('.count').forEach(c=>{const to=+c.dataset.to;let v=0;const t=setInterval(()=>{v=Math.min(to,v+1);c.textContent=v;if(v>=to)clearInterval(t)},40)}),1200)}
+};
+window.show=(id)=>{const w=document.getElementById('wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go');
+  document.getElementById('brand').style.display=(id==='s-title'||id==='s-end')?'none':'block';
+  setTimeout(()=>showNow(id),480)};
+window.caption=(k,h,b,chip,step,total)=>{const c=document.getElementById('cap');c.classList.remove('anim');void c.offsetWidth;
+  c.querySelector('.k').textContent=k;c.querySelector('.h').textContent=h;c.querySelector('.b').textContent=b;const ch=c.querySelector('.chip');ch.textContent=chip||'';ch.style.display=chip?'inline-block':'none';c.classList.add('anim');
+  const p=document.getElementById('prog');p.innerHTML='';for(let i=0;i<total;i++){const e=document.createElement('i');if(i<step)e.className='done';p.appendChild(e)}};
+</script>
+</body></html>

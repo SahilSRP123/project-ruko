@@ -1,0 +1,84 @@
+{
+ "beats": [
+  {
+   "id": "s-title",
+   "caption": "This is Ruko. It means stop. Check before you pay."
+  },
+  {
+   "id": "s-problem",
+   "caption": "Last month, a woman in Hyderabad selling her sofa online lost twelve point two lakh rupees. The buyer sent Q R codes and said, scan this to receive your money."
+  },
+  {
+   "id": "s-qr",
+   "caption": "But a U P I Q R code can only take money from you. Scan it, enter your PIN, and you pay the other person. No Q R code can ever give you money."
+  },
+  {
+   "id": "s-how",
+   "caption": "Ruko works in three steps. Gemini reads the message. Fixed rules in code decide the result. Then Gemini explains it in your language. The rules always have the final word."
+  },
+  {
+   "id": "s-agenda",
+   "caption": "In this demo, you will see real scam checks in three languages, the Q R X-ray, a genuine bill, help after you have paid, the open rules and the A P I. Then the test results."
+  },
+  {
+   "id": "c-demo",
+   "caption": "Here is the real app, with real Gemini. A buyer's chat says, scan this Q R to receive eight thousand rupees. Let's check it."
+  },
+  {
+   "id": "c-result",
+   "caption": "Stop. The chat says receive, but the Q R pays. Ruko shows the scammer's exact words, and the first button reports it on Chakshu, the government portal."
+  },
+  {
+   "id": "c-lang",
+   "caption": "The same answer, explained in Hindi and in Marathi. Gemini only explains. It can never change the verdict."
+  },
+  {
+   "id": "c-xray",
+   "caption": "The Q R X-ray decodes every field in code. Who really gets the money, how much, the note, and whether it is a person or a shop."
+  },
+  {
+   "id": "c-refund",
+   "caption": "This Q R says cashback received, but it still takes money from you. Ruko catches it in code, in a tenth of a second, without calling AI."
+  },
+  {
+   "id": "c-kyc",
+   "caption": "A fake K Y C message asks for your O T P. Ruko reads English, Hindi, Marathi and Hinglish, and the O T P rule says stop."
+  },
+  {
+   "id": "c-shop",
+   "caption": "And a genuine shop bill? No warning signs found. Ruko never calls a payment safe. It tells you exactly what to check before you pay."
+  },
+  {
+   "id": "c-paid",
+   "caption": "Already paid a scammer? Call nineteen thirty first. Ruko reads your payment screenshot and writes the complaint for you. Your details stay on your phone."
+  },
+  {
+   "id": "c-rules",
+   "caption": "Every rule is open. All eighteen rules, in plain words, in three languages. Nothing is a black box."
+  },
+  {
+   "id": "c-api",
+   "caption": "Payment apps and marketplaces can call the same rules through one endpoint, right before the pay button. It answers in under a millisecond."
+  },
+  {
+   "id": "s-stats",
+   "caption": "We tested it through the real pipeline. Thirty-three out of thirty-three scams caught, and zero out of twenty-four genuine messages wrongly flagged."
+  },
+  {
+   "id": "s-arch",
+   "caption": "Gemini reads and explains on Cloud Run. The decision itself is made by fixed rules in code, the same in the app and in the endpoint."
+  },
+  {
+   "id": "s-platform",
+   "caption": "It all starts from one website. Use it in any browser, install Ruko as an app from the same site, or call the A P I from your own app."
+  },
+  {
+   "id": "s-next",
+   "caption": "Next, a WhatsApp bot, a check that a payment really arrived, and with a bank partner, confirming payments at the source."
+  },
+  {
+   "id": "s-end",
+   "caption": "Ruko. Check before you pay. And if you have already paid a scammer, call nineteen thirty."
+  }
+ ]
+}
