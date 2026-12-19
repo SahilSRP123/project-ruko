@@ -10,7 +10,6 @@ import {
   Share2,
   TriangleAlert,
 } from 'lucide-react';
-import { ALREADY_PAID_COPY } from '../lib/alreadyPaidCopy';
 import { CALM_UI_COPY } from '../lib/calmUiCopy';
 import { getRuleCopy, UI_STRINGS, type Language } from '../lib/i18n';
 import { RULES_VERSION } from '../lib/rules';
@@ -68,6 +67,74 @@ const REPORT_COPY: Record<Language, { chakshu: string; chakshuNote: string; chec
     checkUpi: 'हा UPI ID cybercrime.gov.in वर तपासा',
     checkUpiNote: 'सरकारी "Report & Check Suspect" पान उघडेल. नोंद न सापडणे म्हणजे खरे असल्याचा पुरावा नाही.',
     alreadyPaidLink: 'पैसे पाठवले? आता मदत घ्या',
+  },
+};
+
+type CheckedCopy = {
+  heading: string;
+  note: string;
+  qr: string[];
+  shop: (code: string) => string;
+  person: string;
+  message: string[];
+};
+
+// Shown only on NO WARNING SIGNS FOUND: the rules that ran and did not match.
+// It lists what was checked, never that the payment is safe.
+const CHECKED_COPY: Record<Language, CheckedCopy> = {
+  en: {
+    heading: 'What Ruko checked',
+    note: 'None of these warning signs were found. Still pay only people you know.',
+    qr: [
+      'A one-time payment, not AutoPay',
+      'The note and name do not promise a refund, cashback or prize',
+      'The name does not pose as a bank, police or company',
+      'It opens a UPI payment, not a website',
+    ],
+    shop: (code) => `Paid to a shop (merchant code ${code})`,
+    person: 'Paid to a person, not a shop',
+    message: [
+      'No request for an OTP, PIN, CVV or password',
+      'No "you will receive money" trick',
+      'No threat, pressure or pay-first offer',
+      'No suspicious link and no screen-sharing app',
+    ],
+  },
+  hi: {
+    heading: 'Ruko ने क्या जाँचा',
+    note: 'इनमें से कोई चेतावनी संकेत नहीं मिला। फिर भी सिर्फ़ जान-पहचान वालों को पैसे भेजें।',
+    qr: [
+      'एक बार का भुगतान, AutoPay नहीं',
+      'नोट और नाम रिफंड, कैशबैक या इनाम का वादा नहीं करते',
+      'नाम बैंक, पुलिस या कंपनी होने का दिखावा नहीं करता',
+      'यह UPI भुगतान खोलता है, कोई वेबसाइट नहीं',
+    ],
+    shop: (code) => `दुकान को भुगतान (मर्चेंट कोड ${code})`,
+    person: 'भुगतान किसी व्यक्ति को, दुकान को नहीं',
+    message: [
+      'OTP, PIN, CVV या पासवर्ड नहीं माँगा गया',
+      '"आपको पैसे मिलेंगे" वाली चाल नहीं',
+      'कोई धमकी, दबाव या पहले-पैसे-भेजो वाला ऑफ़र नहीं',
+      'कोई संदिग्ध लिंक या स्क्रीन-शेयरिंग ऐप नहीं',
+    ],
+  },
+  mr: {
+    heading: 'Ruko ने काय तपासले',
+    note: 'यापैकी कोणताही धोक्याचा संकेत सापडला नाही. तरीही फक्त ओळखीच्या लोकांनाच पैसे पाठवा.',
+    qr: [
+      'एकदाचे पेमेंट, AutoPay नाही',
+      'नोट आणि नाव रिफंड, कॅशबॅक किंवा बक्षिसाचे वचन देत नाहीत',
+      'नाव बँक, पोलीस किंवा कंपनी असल्याचे भासवत नाही',
+      'हे UPI पेमेंट उघडते, वेबसाइट नाही',
+    ],
+    shop: (code) => `दुकानाला पेमेंट (मर्चंट कोड ${code})`,
+    person: 'पेमेंट व्यक्तीला, दुकानाला नाही',
+    message: [
+      'OTP, PIN, CVV किंवा पासवर्ड मागितला नाही',
+      '"तुम्हाला पैसे मिळतील" अशी युक्ती नाही',
+      'कोणतीही धमकी, दबाव किंवा आधी-पैसे-पाठवा ऑफर नाही',
+      'कोणतीही संशयास्पद लिंक किंवा स्क्रीन-शेअरिंग ॲप नाही',
+    ],
   },
 };
 
@@ -134,7 +201,6 @@ export function ResultPanel({
 
   const t = UI_STRINGS[language];
   const calm = CALM_UI_COPY[language];
-  const paidCopy = ALREADY_PAID_COPY[language];
 
   if (isChecking) {
     const steps: Array<{ key: CheckProgressStage; label: string }> = [
@@ -304,6 +370,52 @@ export function ResultPanel({
         </div>
       )}
 
+      {/* 4b. On NO WARNING SIGNS FOUND: show what was checked (never "safe") */}
+      {result.verdict === 'NO WARNING SIGNS FOUND' && (() => {
+        const c = CHECKED_COPY[language];
+        const messageChecked = Boolean(modelUsed) && modelUsed !== 'rules-only';
+        const qrChecked = Boolean(qrData) && qrData?.kind === 'upi_pay';
+        const items = [
+          ...(qrChecked ? c.qr : []),
+          ...(messageChecked ? c.message : []),
+        ];
+        if (items.length === 0) return null;
+        const shopLine = qrChecked
+          ? qrData!.isPersonNotShop
+            ? { text: c.person, ok: false }
+            : { text: c.shop(qrData!.merchantCode), ok: true }
+          : null;
+        return (
+          <div
+            data-testid="what-ruko-checked"
+            className="rounded-3xl border border-blue-200 bg-white p-5 space-y-3"
+          >
+            <h2 className="text-base font-bold text-neutral-900">
+              {c.heading} · {items.length + (shopLine?.ok ? 1 : 0)}
+            </h2>
+            <ul className="space-y-2">
+              {shopLine && (
+                <li className="flex items-start gap-2.5 text-base leading-snug text-neutral-900">
+                  {shopLine.ok ? (
+                    <Check className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+                  ) : (
+                    <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+                  )}
+                  <span className="font-semibold">{shopLine.text}</span>
+                </li>
+              )}
+              {items.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-base leading-snug text-neutral-900">
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm font-medium text-neutral-600">{c.note}</p>
+          </div>
+        );
+      })()}
+
       {/* 5. What to do now (at most 3 big buttons in thumb zone, most important first) */}
       <div className="rounded-3xl border border-neutral-200 bg-white p-5 space-y-3">
         <h2 className="text-base font-bold text-neutral-900">{calm.whatToDoHeading}</h2>
@@ -332,19 +444,10 @@ export function ResultPanel({
               <span>{REPORT_COPY[language].checkUpi}</span>
               <span className="mt-0.5 text-sm font-medium text-amber-50">{REPORT_COPY[language].checkUpiNote}</span>
             </a>
-          ) : (
-            <button
-              type="button"
-              data-testid="result-already-paid-btn"
-              aria-label={paidCopy.entryButton}
-              onClick={onAlreadyPaid}
-              className="flex min-h-[54px] w-full items-center justify-center rounded-2xl bg-red-700 px-5 py-3 text-base font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-            >
-              {paidCopy.entryButton}
-            </button>
-          )}
+          ) : null}
 
-          {/* Action 2: Send this warning to family (WhatsApp share) */}
+          {/* Action 2: Send this warning to family (WhatsApp share), only when there is a warning */}
+          {(result.verdict === 'STOP' || result.verdict === 'BE CAREFUL') && (
           <a
             href={whatsappHref}
             target="_blank"
@@ -356,6 +459,7 @@ export function ResultPanel({
             <Share2 className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{calm.sendToFamilyButton}</span>
           </a>
+          )}
 
           {/* Action 3: Check something else */}
           <button
@@ -369,7 +473,7 @@ export function ResultPanel({
             <span>{calm.checkSomethingElseButton}</span>
           </button>
         </div>
-        {(result.verdict === 'STOP' || result.verdict === 'BE CAREFUL') && (
+        {(
           <button
             type="button"
             data-testid="result-already-paid-link"

@@ -50,6 +50,28 @@ interface UnavailableSimResult {
   passed: boolean;
 }
 
+// Numbers from the last full run (docs/SCORECARD.md). Update them when the scorecard changes.
+const LAST_RUN: Record<'en' | 'hi' | 'mr', { heading: string; meta: string; note: string; tiles: [string, string][] }> = {
+  en: {
+    heading: 'Last full run',
+    meta: '19 Dec 2026 · Gemini 4 Neon · rules v1.4 · 57 made-up test cases',
+    note: 'The one case that differed was stricter: STOP where BE CAREFUL was expected. Run it yourself below with the CSV files from the repo.',
+    tiles: [['33/33', 'scams caught'], ['0/24', 'genuine messages flagged'], ['5/5', 'same answer, same input'], ['5.4 s', 'median time to verdict']],
+  },
+  hi: {
+    heading: 'पिछला पूरा टेस्ट',
+    meta: '19 दिसंबर 2026 · Gemini 4 Neon · नियम v1.4 · 57 बनाए गए टेस्ट केस',
+    note: 'जो एक केस अलग आया, वह ज़्यादा सख़्त था: BE CAREFUL की जगह STOP। नीचे रिपो की CSV फ़ाइलों से ख़ुद चलाकर देखें।',
+    tiles: [['33/33', 'ठगी पकड़ी गई'], ['0/24', 'असली संदेश ग़लत पकड़े'], ['5/5', 'एक इनपुट, एक जवाब'], ['5.4 s', 'फ़ैसले तक का समय (मीडियन)']],
+  },
+  mr: {
+    heading: 'मागची पूर्ण चाचणी',
+    meta: '19 डिसेंबर 2026 · Gemini 4 Neon · नियम v1.4 · 57 तयार केलेल्या चाचण्या',
+    note: 'जी एक केस वेगळी आली, ती जास्त कडक होती: BE CAREFUL ऐवजी STOP. खाली रिपोमधील CSV फाइल्स वापरून स्वतः चालवून पाहा.',
+    tiles: [['33/33', 'फसवणूक पकडली'], ['0/24', 'खरे संदेश चुकीने पकडले'], ['5/5', 'एक इनपुट, एक उत्तर'], ['5.4 s', 'निकालापर्यंतचा वेळ (मीडियन)']],
+  },
+};
+
 const TESTED_COPY: Record<
   Language,
   {
@@ -397,7 +419,27 @@ export function TestedScreen({ language, onBackToCheck }: TestedScreenProps) {
         <p className="text-base leading-relaxed text-neutral-700">{copy.subtitle}</p>
       </div>
 
-      {/* Totals at the top */}
+      {/* Last full run, from docs/SCORECARD.md, so the page is never just zeros */}
+      <section
+        aria-label={LAST_RUN[language].heading}
+        data-testid="tested-last-run"
+        className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3"
+      >
+        <h2 className="text-lg font-bold text-neutral-950">{LAST_RUN[language].heading}</h2>
+        <p className="text-sm text-neutral-600">{LAST_RUN[language].meta}</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {LAST_RUN[language].tiles.map(([value, label]) => (
+            <div key={label} className="rounded-xl bg-neutral-50 p-3">
+              <p className="font-mono text-2xl font-extrabold tabular-nums text-neutral-950">{value}</p>
+              <p className="mt-0.5 text-sm font-medium leading-snug text-neutral-700">{label}</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-sm text-neutral-600">{LAST_RUN[language].note}</p>
+      </section>
+
+      {/* Totals of this run (only once rows have run) */}
+      {results.length > 0 && (
       <section
         aria-label="Test totals"
         data-testid="tested-totals"
@@ -444,6 +486,7 @@ export function TestedScreen({ language, onBackToCheck }: TestedScreenProps) {
           </p>
         </div>
       </section>
+      )}
 
       {/* CSV uploaders */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-4">

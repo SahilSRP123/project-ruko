@@ -745,7 +745,7 @@ export default function App() {
           />
         ) : (
           /* Single-column calm mobile-first Check journey */
-          <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-between gap-6">
+          <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6">
             {isChecking || result ? (
               <ResultPanel
                 language={language}
@@ -765,7 +765,7 @@ export default function App() {
             ) : (
               <form
                 onSubmit={handleSubmitCheck}
-                className="flex flex-1 flex-col justify-between gap-6"
+                className="flex flex-col gap-6"
               >
                 <div className="space-y-5">
                   <h1 className="text-[28px] font-extrabold leading-[1.2] tracking-tight text-neutral-950 text-balance sm:text-[32px]">
