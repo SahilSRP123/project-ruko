@@ -1,0 +1,5 @@
+#!include:.gitignore
+.git
+docs/*.mp4
+docs/*.gif
+test_data/

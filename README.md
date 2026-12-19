@@ -1,6 +1,6 @@
 # Ruko (रुको) — check before you pay
 
-**Live app:** [ruko-upi-scam-shield.ai.studio](https://ruko-upi-scam-shield.ai.studio/) · **Demo video (4 min, with voice-over):** [docs/demo.mp4](docs/demo.mp4) · [music only](docs/demo_music.mp4)
+**Live app (Cloud Run):** [ruko-205178057385.asia-south1.run.app](https://ruko-205178057385.asia-south1.run.app/) · also on [AI Studio](https://ruko-upi-scam-shield.ai.studio/) · **Demo video (4 min, with voice-over):** [docs/demo.mp4](docs/demo.mp4) · [music only](docs/demo_music.mp4)
 
 ![Ruko demo: a sofa 'buyer' sends a QR to receive money, Ruko says STOP](docs/demo.gif)
 
@@ -58,7 +58,7 @@ Gemini reads. Fixed rules in code decide. Gemini explains. The verdict never com
 Marketplaces and payment apps can call Ruko before the Pay button. Same rules as the app, nothing stored.
 
 ```bash
-curl -X POST https://ruko-upi-scam-shield.ai.studio/api/v1/qr -H "Content-Type: application/json" \
+curl -X POST https://ruko-205178057385.asia-south1.run.app/api/v1/qr -H "Content-Type: application/json" \
   -d '{"qr": "upi://pay?pa=sofa.buyer@testbank&pn=Rahul&am=8000&cu=INR", "claim": "receive_money"}'
 ```
 
@@ -71,11 +71,28 @@ Open the live app on Android and tap **Install Ruko app** in the menu. Then shar
 ## Run locally
 
 ```bash
-npm install --legacy-peer-deps
+npm install                      # .npmrc sets legacy-peer-deps
 echo 'GEMINI_API_KEY=your-key' > .env
 npm run dev                      # http://localhost:3000
 npx tsx --test src/lib/rules.test.ts
 npx tsx scripts/eval.ts          # needs the key; prints the scorecard
 ```
+
+## Deploy to Cloud Run
+
+From Cloud Shell in your project. The Gemini key goes into Secret Manager, never into code:
+
+```bash
+git clone https://github.com/SahilSRP123/project-ruko.git && cd project-ruko
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+read -s K; printf '%s' "$K" | gcloud secrets create gemini-api-key --data-file=-; unset K
+PN=$(gcloud projects describe $(gcloud config get-value project) --format='value(projectNumber)')
+gcloud secrets add-iam-policy-binding gemini-api-key \
+  --member="serviceAccount:${PN}-compute@developer.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+gcloud run deploy ruko --source . --region asia-south1 --allow-unauthenticated \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest --set-env-vars NODE_ENV=production
+```
+
+To ship new code: `git pull`, then run the last command again.
 
 Built with Google AI Studio, Gemini 4 Neon and Cloud Run.
