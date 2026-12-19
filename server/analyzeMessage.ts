@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
-import type { ValidatedImagePayload } from '../src/lib/chatInput';
-import { validateMessageAnalysis } from '../src/lib/rules';
-import type { MessageAnalysis } from '../src/lib/types';
+import type { ValidatedImagePayload } from '../src/lib/chatInput.ts';
+import { validateMessageAnalysis } from '../src/lib/rules.ts';
+import type { MessageAnalysis } from '../src/lib/types.ts';
 
 const PRIMARY_MODEL = 'gemini-4-neon';
 const FALLBACK_MODEL = 'gemini-3.5-flash-lite';

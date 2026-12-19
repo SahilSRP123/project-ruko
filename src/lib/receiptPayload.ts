@@ -1,4 +1,4 @@
-import { validateImagePayload, type ValidatedImagePayload } from './chatInput';
+import { validateImagePayload, type ValidatedImagePayload } from './chatInput.ts';
 
 const MAX_CHAT_TEXT_LENGTH = 4000;
 
