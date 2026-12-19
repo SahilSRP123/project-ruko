@@ -1,6 +1,6 @@
 # Ruko (रुको) — check before you pay
 
-**Live app:** [ruko-upi-scam-shield.ai.studio](https://ruko-upi-scam-shield.ai.studio/) · **Demo video:** [docs/demo.mp4](docs/demo.mp4)
+**Live app:** [ruko-upi-scam-shield.ai.studio](https://ruko-upi-scam-shield.ai.studio/) · **Demo video (4 min, with voice-over):** [docs/demo.mp4](docs/demo.mp4) · [music only](docs/demo_music.mp4)
 
 ![Ruko demo: a sofa 'buyer' sends a QR to receive money, Ruko says STOP](docs/demo.gif)
 
