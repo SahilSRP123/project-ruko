@@ -3,7 +3,7 @@ import {
   validateExtractedReceipt,
   type ExtractedReceipt,
   type ValidatedExtractReceiptRequest,
-} from '../src/lib/receiptPayload';
+} from '../src/lib/receiptPayload.ts';
 
 const PRIMARY_MODEL = 'gemini-4-neon';
 const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
