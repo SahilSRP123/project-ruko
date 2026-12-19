@@ -1,0 +1,6 @@
+{
+  "name": "Ruko",
+  "description": "Check a UPI QR code and payment message before you pay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
