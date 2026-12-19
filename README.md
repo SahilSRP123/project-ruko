@@ -1,6 +1,6 @@
 # Ruko (रुको) — check before you pay
 
-**Live app:** _link after publishing_ · **Demo video:** [docs/demo.mp4](docs/demo.mp4)
+**Live app:** [ruko-upi-scam-shield.ai.studio](https://ruko-upi-scam-shield.ai.studio/) · **Demo video (4 min, with voice-over):** [docs/demo.mp4](docs/demo.mp4) · [music only](docs/demo_music.mp4)
 
 ![Ruko demo: a sofa 'buyer' sends a QR to receive money, Ruko says STOP](docs/demo.gif)
 
@@ -50,7 +50,7 @@ Gemini reads. Fixed rules in code decide. Gemini explains. The verdict never com
 Marketplaces and payment apps can call Ruko before the Pay button. Same rules as the app, nothing stored.
 
 ```bash
-curl -X POST <live-app>/api/v1/qr -H "Content-Type: application/json" \
+curl -X POST https://ruko-upi-scam-shield.ai.studio/api/v1/qr -H "Content-Type: application/json" \
   -d '{"qr": "upi://pay?pa=sofa.buyer@testbank&pn=Rahul&am=8000&cu=INR", "claim": "receive_money"}'
 ```
 
