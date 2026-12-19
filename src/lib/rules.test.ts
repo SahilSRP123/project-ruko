@@ -791,3 +791,14 @@ test('Q2 v1.3: genuine credit card bill QR is not a false alarm; Hindi and Marat
   assert.equal(run('upi://pay?pa=x.demo@testbank&pn=Help&am=1&tn=Amount%20credited%20to%20you&cu=INR').ruleId, 'Q2');
   assert.equal(run('upi://pay?pa=x.demo@testbank&pn=Buyer&am=5000&tn=Receive+5000+for+sofa&cu=INR').ruleId, 'Q2');
 });
+
+test('v1.4: a STOP rule wins over an earlier BE CAREFUL rule (sofa chat screenshot with QR)', () => {
+  const qr = parseUpiQr('upi://pay?pa=sofa.buyer@testbank&pn=Rahul&am=8000&cu=INR');
+  const r = evaluateRequest({
+    qrProvided: true, qr, qrUnreadable: false, qrFromChatOrLink: true, screenshotProvided: true,
+    messageProvided: true, analysisFailed: false,
+    analysis: baseAnalysis({ claim: 'receive_money', screen_name: 'Sofa buyer', amount: 'Rs 8,000' }),
+  });
+  assert.equal(r.verdict, 'STOP');
+  assert.equal(r.ruleId, '1');
+});

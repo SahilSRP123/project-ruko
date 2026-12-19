@@ -8,7 +8,7 @@ import type {
   VerdictCode,
 } from './types';
 
-export const RULES_VERSION = '1.3';
+export const RULES_VERSION = '1.4';
 
 const VALID_CLAIMS = new Set<MessageClaim>(['receive_money', 'pay_money', 'none']);
 const VALID_TOPICS = new Set<MessageTopic>(['kyc', 'refund', 'prize', 'parcel', 'other']);
@@ -707,6 +707,20 @@ export function evaluateRequest(input: EvaluateInput): RuleResult {
     evidence: input.analysis?.evidence ?? [],
     qrStartsWithUpiPay: Boolean(input.qr && input.qr.startsWithUpiPay),
   };
+
+  // A STOP anywhere wins over an earlier BE CAREFUL: the user must always get the strongest warning.
+  for (const rule of RULE_DEFINITIONS) {
+    if (rule.verdict !== 'STOP') continue;
+    const match = rule.evaluate(ctx);
+    if (match) {
+      return {
+        ruleId: rule.id,
+        ruleNumber: rule.ruleNumber,
+        verdict: rule.verdict,
+        ...match,
+      };
+    }
+  }
 
   for (const rule of RULE_DEFINITIONS) {
     const match = rule.evaluate(ctx);
