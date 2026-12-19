@@ -1,6 +1,6 @@
 import type { Language } from './i18n';
 
-export type ScreenId = 'check' | 'about' | 'how-it-works' | 'rules' | 'tested' | 'developers';
+export type ScreenId = 'check' | 'about' | 'how-it-works' | 'rules' | 'developers';
 
 export const OLX_REPORT_URL =
   'https://telanganatoday.com/malkajgiri-cybercrime-cops-caution-against-olx-fraud';
@@ -18,6 +18,12 @@ export interface InfoPagesCopy {
     whyBodyBeforeLink: string;
     whySourceLabel: string;
     whyBodyAfterLink: string;
+    waysHeading: string;
+    waysItems: Array<{
+      id: 'web' | 'app' | 'api';
+      title: string;
+      detail: string;
+    }>;
     policeHeading: string;
     policeQuote: string;
   };
@@ -52,7 +58,6 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
       about: 'About Ruko',
       'how-it-works': 'How it works',
       rules: 'Our rules',
-      tested: 'Tested',
       developers: 'For developers',
     },
     backToCheck: 'Back to check',
@@ -71,6 +76,24 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
         'A woman in Hyderabad selling her sofa on OLX lost Rs 12.2 lakh after a "buyer" sent QR codes "to receive" money (',
       whySourceLabel: 'Telangana Today, 25 Nov 2026',
       whyBodyAfterLink: ').',
+      waysHeading: 'Ready to use on Web, App & API',
+      waysItems: [
+        {
+          id: 'web',
+          title: 'Web app',
+          detail: 'Open Ruko in any phone or computer browser. No login, nothing stored.',
+        },
+        {
+          id: 'app',
+          title: 'Mobile app (PWA)',
+          detail: 'Install Ruko on your phone from the top bar and share any WhatsApp chat or screenshot directly to Ruko.',
+        },
+        {
+          id: 'api',
+          title: 'Developer API',
+          detail: 'Marketplaces, payment apps, and chat apps can call POST /api/v1/qr (under 1 ms) and POST /api/v1/check using the same fixed rules.',
+        },
+      ],
       policeHeading: 'Police advice',
       policeQuote: 'Never scan a QR code or enter a UPI PIN to receive money.',
     },
@@ -120,7 +143,6 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
       about: 'रुको के बारे में',
       'how-it-works': 'यह कैसे काम करता है',
       rules: 'हमारे नियम',
-      tested: 'जाँच रिपोर्ट',
       developers: 'डेवलपर्स के लिए',
     },
     backToCheck: 'जाँच पर वापस जाएँ',
@@ -139,6 +161,24 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
         'हैदराबाद में OLX पर अपना सोफ़ा बेच रही एक महिला ने ₹12.2 लाख गँवा दिए, जब एक "खरीदार" ने पैसे "पाने के लिए" QR कोड भेजे (',
       whySourceLabel: 'Telangana Today, 25 नवम्बर 2026',
       whyBodyAfterLink: ')।',
+      waysHeading: 'वेब, मोबाइल ऐप और API — तीनों तैयार हैं',
+      waysItems: [
+        {
+          id: 'web',
+          title: 'वेब ऐप',
+          detail: 'किसी भी फोन या कंप्यूटर ब्राउज़र में तुरंत इस्तेमाल करें। कोई लॉगिन नहीं, कुछ भी सेव नहीं होता।',
+        },
+        {
+          id: 'app',
+          title: 'मोबाइल ऐप (PWA)',
+          detail: 'फोन में Ruko ऐप इंस्टॉल करें और कोई भी WhatsApp संदेश या स्क्रीनशॉट सीधे Ruko पर शेयर करें।',
+        },
+        {
+          id: 'api',
+          title: 'डेवलपर API',
+          detail: 'मार्केटप्लेस, पेमेंट ऐप और चैट ऐप इन्हीं तय नियमों के साथ POST /api/v1/qr और POST /api/v1/check कॉल कर सकते हैं।',
+        },
+      ],
       policeHeading: 'पुलिस की सलाह',
       policeQuote: 'पैसे पाने के लिए कभी भी QR कोड स्कैन न करें और न ही UPI PIN डालें।',
     },
@@ -188,7 +228,6 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
       about: 'रुको बद्दल',
       'how-it-works': 'हे कसे काम करते',
       rules: 'आमचे नियम',
-      tested: 'चाचणी',
       developers: 'डेव्हलपर्ससाठी',
     },
     backToCheck: 'तपासणीवर परत जा',
@@ -207,6 +246,24 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
         'हैदराबादमध्ये OLX वर आपला सोफा विकणाऱ्या एका महिलेचे ₹12.2 लाख गेले, जेव्हा एका "खरेदीदाराने" पैसे "मिळण्यासाठी" QR कोड पाठवले (',
       whySourceLabel: 'Telangana Today, 25 नोव्हेंबर 2026',
       whyBodyAfterLink: ').',
+      waysHeading: 'वेब, मोबाइल अ‍ॅप आणि API — तिन्ही तयार आहेत',
+      waysItems: [
+        {
+          id: 'web',
+          title: 'वेब अ‍ॅप',
+          detail: 'कोणत्याही फोन किंवा कॉम्प्युटर ब्राउझरमध्ये लगेच वापरा. लॉगिन नाही, काहीही सेव्ह होत नाही.',
+        },
+        {
+          id: 'app',
+          title: 'मोबाइल अ‍ॅप (PWA)',
+          detail: 'फोनवर Ruko अ‍ॅप इन्स्टॉल करा आणि कोणताही WhatsApp संदेश किंवा स्क्रीनशॉट थेट Ruko वर शेअर करा.',
+        },
+        {
+          id: 'api',
+          title: 'डेव्हलपर API',
+          detail: 'मार्केटप्लेस, पेमेंट अ‍ॅप आणि चॅट अ‍ॅप याच ठराविक नियमांसह POST /api/v1/qr आणि POST /api/v1/check वापरू शकतात.',
+        },
+      ],
       policeHeading: 'पोलिसांचा सल्ला',
       policeQuote: 'पैसे मिळवण्यासाठी कधीही QR कोड स्कॅन करू नका किंवा UPI PIN टाकू नका.',
     },

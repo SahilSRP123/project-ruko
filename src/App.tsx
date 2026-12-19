@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardPaste,
-  Menu,
   Phone,
   ShieldAlert,
   Upload,
@@ -20,7 +19,6 @@ import {
   type CheckProgressStage,
   type ExplanationStatus,
 } from './components/ResultPanel';
-import { TestedScreen } from './components/TestedScreen';
 import { DevelopersScreen } from './components/DevelopersScreen';
 import { ALREADY_PAID_COPY } from './lib/alreadyPaidCopy';
 import { CALM_UI_COPY } from './lib/calmUiCopy';
@@ -52,7 +50,6 @@ const SCREEN_TABS: ReadonlyArray<ScreenId> = [
   'about',
   'how-it-works',
   'rules',
-  'tested',
   'developers',
 ];
 
@@ -79,7 +76,6 @@ function saveLanguagePreference(lang: Language) {
 export default function App() {
   const [language, setLanguage] = useState<Language>(readSavedLanguage);
   const [activeScreen, setActiveScreen] = useState<ActiveView>('check');
-  const [menuOpen, setMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<
     (Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> }) | null
   >(null);
@@ -570,7 +566,6 @@ export default function App() {
 
   const navigateToScreen = (screen: ActiveView) => {
     setActiveScreen(screen);
-    setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -594,35 +589,18 @@ export default function App() {
 
   return (
     <div className="flex min-h-[100svh] flex-col bg-[#f7f8fa] text-neutral-950">
-      {/* Compact sticky top bar: brand + menu on left, language switch top right (fits 360px cleanly) */}
+      {/* Compact sticky top bar: brand on left, language switch top right, horizontal menu bar below */}
       <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex min-h-[56px] max-w-3xl items-center justify-between gap-2 px-3 sm:px-5">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              data-testid="menu-toggle-btn"
-              aria-expanded={menuOpen}
-              aria-label={menuOpen ? calm.menuCloseLabel : calm.menuOpenLabel}
-              onClick={() => setMenuOpen((prev) => !prev)}
-              className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 shrink-0"
-            >
-              {menuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateToScreen('check')}
-              aria-label={t.brandName}
-              className="flex min-h-[48px] items-center gap-1.5 px-1 text-lg font-extrabold tracking-tight text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 whitespace-nowrap shrink-0"
-            >
-              <ShieldAlert className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
-              <span>{t.brandName}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigateToScreen('check')}
+            aria-label={t.brandName}
+            className="flex min-h-[48px] items-center gap-1.5 px-1 text-lg font-extrabold tracking-tight text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 whitespace-nowrap shrink-0"
+          >
+            <ShieldAlert className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
+            <span>{t.brandName}</span>
+          </button>
 
           <nav
             aria-label={t.languageNavLabel}
@@ -651,47 +629,45 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Collapsible menu drawer */}
-        {menuOpen && (
-          <nav
-            aria-label={infoCopy.menuNavLabel}
-            data-testid="top-menu-nav"
-            className="border-t border-neutral-200 bg-white px-3 py-2 sm:px-5"
-          >
-            <div className="mx-auto flex max-w-3xl flex-wrap gap-1.5">
-              {SCREEN_TABS.map((screenId) => {
-                const isActive = activeScreen === screenId;
-                return (
-                  <button
-                    key={screenId}
-                    type="button"
-                    data-screen-tab={screenId}
-                    aria-current={isActive ? 'page' : undefined}
-                    aria-label={infoCopy.navLabels[screenId]}
-                    onClick={() => navigateToScreen(screenId)}
-                    className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 whitespace-nowrap ${
-                      isActive
-                        ? 'bg-neutral-950 text-white'
-                        : 'bg-neutral-100 text-neutral-800 hover:bg-neutral-200'
-                    }`}
-                  >
-                    {infoCopy.navLabels[screenId]}
-                  </button>
-                );
-              })}
-              {installPrompt && (
+        {/* Always-visible horizontal menu bar */}
+        <nav
+          aria-label={infoCopy.menuNavLabel}
+          data-testid="top-menu-nav"
+          className="border-t border-neutral-200 bg-white"
+        >
+          <div className="no-scrollbar mx-auto flex max-w-3xl items-center gap-1 overflow-x-auto px-3 sm:px-5">
+            {SCREEN_TABS.map((screenId) => {
+              const isActive = activeScreen === screenId;
+              return (
                 <button
+                  key={screenId}
                   type="button"
-                  data-testid="install-ruko"
-                  onClick={handleInstallClick}
-                  className="inline-flex min-h-[48px] items-center rounded-xl bg-red-700 px-4 text-base font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 whitespace-nowrap"
+                  data-screen-tab={screenId}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-label={infoCopy.navLabels[screenId]}
+                  onClick={() => navigateToScreen(screenId)}
+                  className={`inline-flex min-h-[48px] shrink-0 items-center border-b-2 px-3 text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-neutral-950 whitespace-nowrap ${
+                    isActive
+                      ? 'border-neutral-950 font-bold text-neutral-950'
+                      : 'border-transparent font-semibold text-neutral-600 hover:text-neutral-950'
+                  }`}
                 >
-                  {language === 'hi' ? 'Ruko ऐप इंस्टॉल करें' : language === 'mr' ? 'Ruko अ‍ॅप इन्स्टॉल करा' : 'Install Ruko app'}
+                  {infoCopy.navLabels[screenId]}
                 </button>
-              )}
-            </div>
-          </nav>
-        )}
+              );
+            })}
+            {installPrompt && (
+              <button
+                type="button"
+                data-testid="install-ruko"
+                onClick={handleInstallClick}
+                className="ml-auto inline-flex min-h-[40px] shrink-0 items-center rounded-lg bg-red-700 px-3 text-[14px] font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 whitespace-nowrap"
+              >
+                {language === 'hi' ? 'Ruko ऐप इंस्टॉल करें' : language === 'mr' ? 'Ruko अ‍ॅप इन्स्टॉल करा' : 'Install Ruko app'}
+              </button>
+            )}
+          </div>
+        </nav>
         {/* Always-visible 1930 helpline bar on every screen */}
         <div className="border-t border-red-200 bg-red-50">
           <div className="mx-auto flex max-w-3xl items-center justify-center px-4">
@@ -732,8 +708,6 @@ export default function App() {
           />
         ) : activeScreen === 'rules' ? (
           <OurRulesScreen language={language} onBackToCheck={() => navigateToScreen('check')} />
-        ) : activeScreen === 'tested' ? (
-          <TestedScreen language={language} onBackToCheck={() => navigateToScreen('check')} />
         ) : activeScreen === 'developers' ? (
           <DevelopersScreen language={language} onBackToCheck={() => navigateToScreen('check')} />
         ) : activeScreen === 'already-paid' ? (

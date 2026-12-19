@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ExternalLink, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Code2, ExternalLink, Globe, ShieldAlert, Smartphone } from 'lucide-react';
 import type { Language } from '../lib/i18n';
 import { INFO_PAGES_COPY, OLX_REPORT_URL } from '../lib/infoPages';
 
@@ -62,6 +62,28 @@ export function AboutScreen({ language, onBackToCheck }: AboutScreenProps) {
           </a>
           {about.whyBodyAfterLink}
         </p>
+      </section>
+
+      {/* Ready on Web, App & API */}
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 space-y-3">
+        <h2 className="text-lg font-bold text-neutral-950">{about.waysHeading}</h2>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {about.waysItems.map((way) => {
+            const Icon = way.id === 'web' ? Globe : way.id === 'app' ? Smartphone : Code2;
+            return (
+              <li
+                key={way.id}
+                className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+              >
+                <div className="flex items-center gap-2 text-neutral-950">
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="text-base font-bold">{way.title}</span>
+                </div>
+                <p className="text-sm leading-relaxed text-neutral-700">{way.detail}</p>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* Police advice */}

@@ -17,6 +17,14 @@
 
 `STOP` · `BE CAREFUL` · `COULD NOT CHECK THIS` · `NO WARNING SIGNS FOUND`. Ruko never says a payment is safe.
 
+## Ready-to-use surfaces (Web, App & API)
+
+One Cloud Run service serves all three channels with the exact same rule engine (`src/lib/rules.ts`, v1.4) and zero data storage:
+
+- **Web app:** Responsive 360 px+ React interface in English, हिंदी, and मराठी with camera, upload, paste, QR X-ray, and the "I already paid" complaint helper.
+- **Installable mobile app (PWA):** Web App Manifest (`public/manifest.webmanifest`), app-shell service worker (`public/sw.js`), and Android Web Share Target (`POST /share-target`) so WhatsApp messages and screenshots open straight inside Ruko.
+- **Developer API:** Public JSON endpoints (`POST /api/v1/qr` for sub-millisecond code-only QR checks and `POST /api/v1/check` for full message/screenshot + QR checks), documented with a live tester on the **For developers** screen.
+
 ## Hosting and safety
 
 - One Cloud Run service (Node + Express) serves the React app and the APIs.

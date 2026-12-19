@@ -12,6 +12,14 @@ Ruko checks a UPI QR, a chat screenshot or a message before you pay, and tells y
 
 It never says "safe". "Already paid? Call 1930" is on every screen.
 
+## Ready to use: Web, Mobile App & API
+
+All three ways to use Ruko are built and ready from the same deployment:
+
+- **Web app:** Open [ruko-upi-scam-shield.ai.studio](https://ruko-upi-scam-shield.ai.studio/) in any phone or desktop browser—no login, nothing stored.
+- **Installable mobile app (PWA):** Tap **Install Ruko app** from the top bar on Android to add Ruko to your home screen, then share any WhatsApp message or screenshot directly to Ruko.
+- **Developer API:** Marketplaces, payment apps, and chat apps can call `POST /api/v1/qr` (instant QR X-ray in code, under 1 ms, no AI) or `POST /api/v1/check` (full check with Gemini + fixed rules) before the Pay button—see the **For developers** tab in the app.
+
 ## What it catches
 
 - **QR X-ray**, decided in code with no AI: a QR that takes money while the chat says you will receive it; an AutoPay mandate (`upi://mandate`) sent by a person; a note saying "refund" or "cashback" on a QR that debits you; a personal UPI ID named like a bank or the police; a QR that opens a website.
