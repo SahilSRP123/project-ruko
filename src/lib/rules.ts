@@ -8,15 +8,22 @@ import type {
   VerdictCode,
 } from './types';
 
-export const RULES_VERSION = '1.2';
+export const RULES_VERSION = '1.4';
 
 const VALID_CLAIMS = new Set<MessageClaim>(['receive_money', 'pay_money', 'none']);
 const VALID_TOPICS = new Set<MessageTopic>(['kyc', 'refund', 'prize', 'parcel', 'other']);
 const FLAGGED_LINK_TOPICS = new Set<MessageTopic>(['kyc', 'refund', 'prize', 'parcel']);
 
-// Q2: keywords in QR tn or pn claiming the user receives money
-const QR_RECEIVE_KEYWORDS =
-  /\b(receive|received|receiving|refund|refunds|cashback|cash\s*back|prize|prizes|reward|rewards|credit|credited|verification)\b/i;
+// Q2: words in the QR note (tn) or name (pn) claiming the user receives money.
+// Bare "credit" is left out on purpose: genuine merchant QRs say "Credit card bill".
+const QR_RECEIVE_WORDS_LATIN =
+  /\b(receive|received|receiving|refund|refunds|cashback|cash\s*back|prize|prizes|reward|rewards|credited|credit\s+(?:to|in|into)\s+(?:you|your)|verification|lottery|winner)\b/i;
+// Hindi and Marathi words (no \b: word boundaries do not work for Devanagari).
+const QR_RECEIVE_WORDS_INDIC =
+  /(रिफंड|रिफ़ंड|कैशबैक|कॅशबॅक|इनाम|बक्षीस|लॉटरी|रिवॉर्ड|पैसे\s*मिल|पैसे\s*मिळ|प्राप्त|परतावा|जमा\s*होंगे|जमा\s*होतील|वेरिफ़िकेशन|वेरिफिकेशन|व्हेरिफिकेशन)/;
+const QR_RECEIVE_KEYWORDS = {
+  test: (text: string) => QR_RECEIVE_WORDS_LATIN.test(text) || QR_RECEIVE_WORDS_INDIC.test(text),
+};
 
 // Q3: official / bank / government / police / customer care / big company names
 const OFFICIAL_OR_BRAND_NAME_PATTERN =
@@ -220,7 +227,7 @@ export const RULE_DEFINITIONS: ReadonlyArray<RuleDefinition> = [
     group: 'qr',
     verdict: 'STOP',
     plainDescription: {
-      en: 'Payment QR whose note or name says receive, refund, cashback, prize, reward, credit, or verification.',
+      en: 'Payment QR whose note or name says receive, refund, cashback, prize, reward, credited, or verification.',
       hi: 'भुगतान QR जिसके नोट या नाम में पैसे मिलने, रिफ़ंड, कैशबैक, इनाम, रिवॉर्ड, क्रेडिट या वेरिफ़िकेशन लिखा हो।',
       mr: 'पेमेंट QR ज्याच्या नोंदीत किंवा नावात पैसे मिळणे, रिफंड, कॅशबॅक, बक्षीस, रिवॉर्ड, क्रेडिट किंवा व्हेरिफिकेशन लिहिलेले असेल.',
     },
@@ -700,6 +707,20 @@ export function evaluateRequest(input: EvaluateInput): RuleResult {
     evidence: input.analysis?.evidence ?? [],
     qrStartsWithUpiPay: Boolean(input.qr && input.qr.startsWithUpiPay),
   };
+
+  // A STOP anywhere wins over an earlier BE CAREFUL: the user must always get the strongest warning.
+  for (const rule of RULE_DEFINITIONS) {
+    if (rule.verdict !== 'STOP') continue;
+    const match = rule.evaluate(ctx);
+    if (match) {
+      return {
+        ruleId: rule.id,
+        ruleNumber: rule.ruleNumber,
+        verdict: rule.verdict,
+        ...match,
+      };
+    }
+  }
 
   for (const rule of RULE_DEFINITIONS) {
     const match = rule.evaluate(ctx);

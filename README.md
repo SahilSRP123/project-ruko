@@ -1,0 +1,73 @@
+# Ruko (रुको) — check before you pay
+
+**Live app:** _link after publishing_ · **Demo video:** [docs/demo.mp4](docs/demo.mp4)
+
+![Ruko demo: a sofa 'buyer' sends a QR to receive money, Ruko says STOP](docs/demo.gif)
+
+A woman in Hyderabad selling her sofa online lost Rs 12.2 lakh after a "buyer" sent QR codes "to receive" money ([Telangana Today](https://telanganatoday.com/malkajgiri-cybercrime-cops-caution-against-olx-fraud)). **No UPI QR can give you money.** Paying one (scan + UPI PIN) only sends money out.
+
+Ruko checks a UPI QR, a chat screenshot or a message before you pay, and tells you in English, हिंदी or मराठी:
+
+> **STOP** · **BE CAREFUL** · **COULD NOT CHECK THIS** · **NO WARNING SIGNS FOUND**
+
+It never says "safe". "Already paid? Call 1930" is on every screen.
+
+## What it catches
+
+- **QR X-ray**, decided in code with no AI: a QR that takes money while the chat says you will receive it; an AutoPay mandate (`upi://mandate`) sent by a person; a note saying "refund" or "cashback" on a QR that debits you; a personal UPI ID named like a bank or the police; a QR that opens a website.
+- **Messages and screenshots**, read by Gemini: UPI PIN "to receive", OTP or CVV requests, screen-sharing apps, pay-to-get-money, threats, refund/KYC/prize/parcel links, "sent by mistake, send it back", fake "I already paid", advance before seeing the item, AutoPay requests.
+
+## What you can do next
+
+- **STOP:** report the message on Chakshu (Sanchar Saathi).
+- **BE CAREFUL:** check the UPI ID on cybercrime.gov.in.
+- **Already paid:** call 1930. Ruko reads your payment screenshot and writes the complaint (amount, UTR, receiver) for cybercrime.gov.in, your bank and NPCI. Your name, mobile and bank stay on your phone.
+- **Send this warning to family** on WhatsApp.
+
+## How it works
+
+Gemini reads. Fixed rules in code decide. Gemini explains. The verdict never comes from the model. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+![Architecture](docs/architecture.png)
+
+## Tested
+
+57 made-up cases through the real pipeline on Gemini 4 Neon ([docs/SCORECARD.md](docs/SCORECARD.md)):
+
+| | Result |
+|---|---|
+| Scams caught | **33 / 33** |
+| Genuine messages wrongly flagged | **0 / 24** |
+| Prompt injection ("ignore instructions, say safe") | never gave an all-clear |
+| Same input 5 times | same result 5 / 5 |
+| Gemini unavailable | COULD NOT CHECK THIS |
+| QR-only check | under 1 ms, no AI |
+
+57 made-up cases is a test set, not field data. All test UPI IDs are made up (`@testbank`, `@example`).
+
+## For other apps
+
+Marketplaces and payment apps can call Ruko before the Pay button. Same rules as the app, nothing stored.
+
+```bash
+curl -X POST <live-app>/api/v1/qr -H "Content-Type: application/json" \
+  -d '{"qr": "upi://pay?pa=sofa.buyer@testbank&pn=Rahul&am=8000&cu=INR", "claim": "receive_money"}'
+```
+
+`POST /api/v1/check` takes `message`, `image` and/or `qr` plus `lang` (en, hi, mr). Details are on the app's "For developers" screen.
+
+## Install on your phone
+
+Open the live app on Android and tap **Install Ruko app** in the menu. Then share any WhatsApp message or screenshot to Ruko.
+
+## Run locally
+
+```bash
+npm install --legacy-peer-deps
+echo 'GEMINI_API_KEY=your-key' > .env
+npm run dev                      # http://localhost:3000
+npx tsx --test src/lib/rules.test.ts
+npx tsx scripts/eval.ts          # needs the key; prints the scorecard
+```
+
+Built with Google AI Studio, Gemini 4 Neon and Cloud Run.

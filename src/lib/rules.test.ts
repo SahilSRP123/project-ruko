@@ -778,3 +778,27 @@ test('csvTestRunner parses quoted CSV, flags must_never_be failures, and compute
 });
 
 
+
+test('Q2 v1.3: genuine credit card bill QR is not a false alarm; Hindi and Marathi refund notes are caught', () => {
+  const run = (s: string) =>
+    evaluateRequest({ qrProvided: true, qr: parseUpiQr(s), qrUnreadable: false, messageProvided: false, analysis: null, analysisFailed: false });
+  assert.equal(
+    run('upi://pay?pa=cards.demo@testbank&pn=Demo%20Bank%20Credit%20Card&am=5000&mc=6012&tn=Credit%20card%20bill&cu=INR').verdict,
+    'NO WARNING SIGNS FOUND'
+  );
+  assert.equal(run('upi://pay?pa=x.demo@testbank&pn=Help&am=1&tn=' + encodeURIComponent('रिफंड पाएं') + '&cu=INR').ruleId, 'Q2');
+  assert.equal(run('upi://pay?pa=x.demo@testbank&pn=Help&am=1&tn=' + encodeURIComponent('पैसे मिळतील') + '&cu=INR').ruleId, 'Q2');
+  assert.equal(run('upi://pay?pa=x.demo@testbank&pn=Help&am=1&tn=Amount%20credited%20to%20you&cu=INR').ruleId, 'Q2');
+  assert.equal(run('upi://pay?pa=x.demo@testbank&pn=Buyer&am=5000&tn=Receive+5000+for+sofa&cu=INR').ruleId, 'Q2');
+});
+
+test('v1.4: a STOP rule wins over an earlier BE CAREFUL rule (sofa chat screenshot with QR)', () => {
+  const qr = parseUpiQr('upi://pay?pa=sofa.buyer@testbank&pn=Rahul&am=8000&cu=INR');
+  const r = evaluateRequest({
+    qrProvided: true, qr, qrUnreadable: false, qrFromChatOrLink: true, screenshotProvided: true,
+    messageProvided: true, analysisFailed: false,
+    analysis: baseAnalysis({ claim: 'receive_money', screen_name: 'Sofa buyer', amount: 'Rs 8,000' }),
+  });
+  assert.equal(r.verdict, 'STOP');
+  assert.equal(r.ruleId, '1');
+});

@@ -1,6 +1,6 @@
 import type { Language } from './i18n';
 
-export type ScreenId = 'check' | 'about' | 'how-it-works' | 'rules' | 'tested';
+export type ScreenId = 'check' | 'about' | 'how-it-works' | 'rules' | 'tested' | 'developers';
 
 export const OLX_REPORT_URL =
   'https://telanganatoday.com/malkajgiri-cybercrime-cops-caution-against-olx-fraud';
@@ -53,6 +53,7 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
       'how-it-works': 'How it works',
       rules: 'Our rules',
       tested: 'Tested',
+      developers: 'For developers',
     },
     backToCheck: 'Back to check',
     about: {
@@ -120,6 +121,7 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
       'how-it-works': 'यह कैसे काम करता है',
       rules: 'हमारे नियम',
       tested: 'जाँच रिपोर्ट',
+      developers: 'डेवलपर्स के लिए',
     },
     backToCheck: 'जाँच पर वापस जाएँ',
     about: {
@@ -187,6 +189,7 @@ export const INFO_PAGES_COPY: Record<Language, InfoPagesCopy> = {
       'how-it-works': 'हे कसे काम करते',
       rules: 'आमचे नियम',
       tested: 'चाचणी',
+      developers: 'डेव्हलपर्ससाठी',
     },
     backToCheck: 'तपासणीवर परत जा',
     about: {
